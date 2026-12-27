@@ -1,0 +1,341 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{A Three-Layer Explainable Triage Engine Combining Red-Flag Rules, Clinical Decision Trees and a Constrained Large Language Model}
+
+\author{
+\IEEEauthorblockN{\textbf{Vikram Balaji R}}
+\IEEEauthorblockA{\textit{UG Student, Dept. of CSE (AI)} \\
+\textit{Sathyabama Institute of} \\
+\textit{Science and Technology}\\
+Chennai, India \\
+vikrambalaji215@gmail.com}
+\and
+\IEEEauthorblockN{\textbf{Vigneshwaran K}}
+\IEEEauthorblockA{\textit{UG Student, Dept. of CSE (AI)} \\
+\textit{Sathyabama Institute of} \\
+\textit{Science and Technology}\\
+Chennai, India \\
+vigneshwarankannan001@gmail.com}
+\and
+\IEEEauthorblockN{\textbf{Hemavathi Selvam}}
+\IEEEauthorblockA{\textit{Assistant Professor} \\
+\textit{Dept. of Computer Science and Engineering}\\
+\textit{Sathyabama Institute of} \\
+\textit{Science and Technology}\\
+Chennai, India\\
+hemavathi.s.cse@sathyabama.ac.in}
+}
+\maketitle
+
+\begin{abstract}
+Digital symptom checkers and large language models (LLMs) are increasingly used to tell patients how urgently they need care, yet both can miss emergencies, and LLM answers can change from one run to the next. This paper presents a three-layer triage engine that surrounds an LLM with deterministic safeguards. Layer~1 applies eight versioned red-flag rules; Layer~2 extracts structured features from the patient's message and applies decision trees for five common complaints; Layer~3 consults an LLM that is restricted to four urgency levels (\textsc{Red}, \textsc{Yellow}, \textsc{Green}, \textsc{Blue}), must answer in a fixed JSON format and cannot lower a level set by an earlier layer. Every decision is returned with an explanation trace. The engine was evaluated on 106 synthetic patient messages with consensus reference labels, using two locally hosted LLMs (Qwen2.5-7B and Llama-3.1-8B), three runs per configuration and a five-way ablation. Exact agreement was 53--59\% for every LLM-based configuration. The full engine gave identical levels across runs for 97.2\% of messages, compared with 85.8\% for the LLM alone, and halved the number of LLM calls, while differences in under-triage were not statistically significant. Rules alone missed most emergencies that lacked warning keywords, and a post hoc escalation-only variant gave the lowest under-triage (4.7\%).
+\end{abstract}
+
+\begin{IEEEkeywords}
+Patient triage, clinical decision support, large language models, rule-based systems, explainable artificial intelligence.
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Triage is the decision of how urgently a patient needs care, and it is usually the first clinical decision in any care pathway. Two kinds of error matter. Under-triage, rating an emergency as less urgent than it is, can delay life-saving treatment; over-triage, rating a minor problem as urgent, sends patients to services they do not need and adds load to emergency departments. As first contact with health services moves online, this decision is increasingly made by software that reads a patient's own description of the symptoms.
+
+The software currently used for this purpose has well-documented weaknesses. An audit of 23 online symptom checkers found that appropriate triage advice was given for only 57\% of standardized patient vignettes \cite{semigran2015}. Large language models (LLMs) read free text far better than keyword-based checkers, but their answers are not constrained to a clinical scale, can vary between repeated runs, and offer no guarantee that an explicit emergency is always recognized. Clinicians' perception of LLM-based decision support also does not reliably match measured performance \cite{delourme2024}.
+
+Established triage practice relies instead on structured scales with explicit criteria, such as the Emergency Severity Index \cite{gilboy2012}, and rule-based decision support has long been valued because each output can be traced to the rule that produced it \cite{barnett1987, miller1994}. Rules, however, are brittle when applied to informal free text. This suggests a hybrid design in which explicit rules handle the safety-critical and well-defined cases, and an LLM handles the remaining language, with its output bounded by the rules.
+
+This paper presents and evaluates such a design: a three-layer triage engine developed as the triage component of a telehealth platform described in \cite{selvam2026}. That earlier work reports the platform as a whole and its disease-risk screening models; the present paper concentrates on the design of the triage engine and on a controlled evaluation of what each of its layers contributes. The main contributions are:
+\begin{itemize}
+\item A three-layer triage engine combining versioned red-flag rules, decision trees over extracted clinical features and a constrained LLM, linked by a monotone level floor and an explanation trace for every decision.
+\item A reproducible evaluation protocol based on synthetic patient messages with consensus reference labels, two openly available LLMs, repeated runs and a five-way ablation of the layers.
+\item Quantitative evidence on how each layer changes agreement, under-triage, over-triage, run-to-run consistency and the number of LLM calls, including an escalation-only variant of the rule layer.
+\end{itemize}
+
+\section{Related Work}
+
+\textit{Automated triage.} Symptom checkers have been audited repeatedly against clinical vignettes, and their triage advice has been found to be inconsistent and often risk-averse \cite{semigran2015}. Production AI triage systems trained on large volumes of teleconsultation records have been described, with an emphasis on transparency of the recommended point and timeframe of care \cite{marchiori2020}. Reviews of AI in emergency medicine report the strongest benefits when AI is layered on top of established severity frameworks rather than replacing them \cite{kuttan2025}. A prospective study found that ChatGPT-assisted outpatient triage agreed well with manual triage in the cases examined \cite{liu2024}, although that study did not examine how such a model behaves when its answers are constrained or combined with rules.
+
+\textit{LLMs in clinical decision support.} Clinical trials of LLMs now cover documentation, patient interaction and decision support, but they also report concerns about factual accuracy and the immaturity of the clinical evidence \cite{omar2024, wang2024}. Structured diagnostic-reasoning prompts can expose the intermediate reasoning of an LLM and make its conclusions easier to check \cite{savage2024}. These results motivate prompting an LLM with explicit safety rules and requiring a machine-checkable output, rather than accepting unconstrained text.
+
+\textit{Rules and explainability.} Knowledge-based systems such as DXplain showed early that clinicians accept decision support more readily when the reasoning behind each suggestion is visible \cite{barnett1987, miller1994}. Recent reviews conclude that the degree of explainability required depends on the clinical context \cite{freyer2024}, that interpretability must be balanced against predictive performance \cite{mienye2024}, and that responsible clinician--AI collaboration requires outputs that clinicians can verify \cite{nasarian2024}.
+
+\textit{Gap.} Existing studies evaluate either rule-based checkers or LLMs on their own. Little work has examined a design in which deterministic rules bound an LLM's output, or measured separately how each component changes the type of error, the consistency of answers and the cost of reaching a decision. The engine and ablation described below address this gap.
+
+\section{Proposed Methodology}
+
+\subsection{Overview}
+
+The engine takes the patient's message, together with any answers to follow-up questions, and returns one of four urgency levels and an explanation trace. Fig.~\ref{fig:engine} shows the block diagram. The three layers are applied in a fixed order. Layer~1 can end the assessment immediately with \textsc{Red}; Layer~2 can end it with a confident rule-based level; only messages that neither layer resolves are passed to the LLM in Layer~3. Each layer that proposes a level raises a \emph{level floor}, and no later layer may return a level below it. The complete procedure is given in Algorithm~1.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.94\linewidth]{fig_engine.png}
+\caption{Block diagram of the three-layer triage engine.}
+\label{fig:engine}
+\end{figure}
+
+\subsection{Urgency Scale}
+
+The engine uses a four-level scale adapted from colour-coded emergency triage (Table~\ref{tab:scale}). The levels are totally ordered, $\textsc{Blue} < \textsc{Green} < \textsc{Yellow} < \textsc{Red}$, which allows levels from different layers to be combined with a maximum operation.
+
+\begin{table}[!t]
+\caption{Four-Level Urgency Scale}
+\begin{center}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Level} & \textbf{Meaning and advised action} \\
+\hline
+\textsc{Red} & Life-threatening emergency; immediate care \\
+\hline
+\textsc{Yellow} & Urgent; see a doctor the same day \\
+\hline
+\textsc{Green} & Routine; see a doctor within a few days \\
+\hline
+\textsc{Blue} & Self-care at home for now \\
+\hline
+\end{tabular}
+\label{tab:scale}
+\end{center}
+\end{table}
+
+\subsection{Layer 1: Red-Flag Rules}
+
+Layer~1 contains eight rules for unambiguous emergencies: radiating chest pain, severe breathing difficulty, stroke signs, severe bleeding, unresponsiveness, suicidal intent, anaphylaxis and an ongoing seizure. The rules are stored in a versioned JSON file, separate from the code, so that they can be reviewed and updated by clinicians. Each rule lists trigger phrases and, where needed, a second list of phrases that must also be present; for example, chest pain triggers the rule only together with a radiation or severity cue such as ``arm'', ``jaw'' or ``crushing''. A rule file with a missing identifier or empty phrase list is rejected when the engine starts, so a malformed file can never silently match nothing. The rules are applied to the full accumulated patient text after lower-casing, and the first matching rule ends the assessment with \textsc{Red} and records the rule identifier in the trace.
+
+\subsection{Layer 2: Feature Extraction and Decision Trees}
+
+\textit{Feature extraction.} Before the decision trees are applied, the free text is converted into structured features. Age is read from expressions in years, months or weeks, and from words such as ``infant''. Body temperature is accepted between 34 and 43\,$^\circ$C or 93 and 110\,$^\circ$F, converted to Celsius, and only when a unit or a fever-related word is present, so that unrelated numbers are ignored. Symptom duration is read from numerals or number words with hours, days, weeks or months, and from phrases such as ``since yesterday''. Twenty-six binary symptom flags are set from phrase lists that include common Hindi and Hinglish terms (for example ``bukhar'' for fever). A phrase is ignored when a negating word such as ``no'', ``not'', ``without'' or ``denies'' occurs within the preceding 25 characters of the same clause, so that ``no fever'' does not set the fever flag.
+
+\textit{Decision trees.} Five hand-written decision trees cover the complaints that dominate primary-care consultations: fever, cough or cold, headache, abdominal pain, and diarrhoea or vomiting. Each tree returns a leaf consisting of a level, a confidence value and a plain-language explanation. Table~\ref{tab:trees} summarizes the highest-urgency branches of each tree. Leaves that require information the message does not contain, such as the duration of a fever, carry a confidence of 0.5. When a message mentions more than one complaint, all relevant trees are evaluated, the most urgent level is taken and the lowest confidence is kept. If this confidence is at least 0.8, the level is returned as final; otherwise the level is recorded as the floor and the message is passed to Layer~3.
+
+\begin{table}[!t]
+\caption{Highest-Urgency Branches of the Layer~2 Decision Trees}
+\begin{center}
+\footnotesize
+\begin{tabular}{|p{1.4cm}|p{6.15cm}|}
+\hline
+\textbf{Tree} & \textbf{\textsc{Red}\,/\,\textsc{Yellow} conditions (confidence)} \\
+\hline
+Fever & \textsc{Red}: infant under 3 months; neck stiffness or reduced alertness (0.9). \textsc{Yellow}: rash, dehydration or breathlessness; temperature $\geq$40\,$^\circ$C; duration $\geq$5 days (0.85) \\
+\hline
+Cough/cold & \textsc{Yellow}: breathlessness or chest pain (0.85). \textsc{Green}: weight loss, night sweats or duration $\geq$2 weeks (TB screening) \\
+\hline
+Headache & \textsc{Red}: head injury with vomiting or confusion; sudden severe onset; fever with stiff neck (0.9). \textsc{Yellow}: injury, visual change, weakness or pregnancy \\
+\hline
+Abdominal pain & \textsc{Red}: pregnancy with bleeding or fainting (0.9). \textsc{Yellow}: severe or right-lower pain, pregnancy, or blood in stool; pain with fever and vomiting \\
+\hline
+Diarrhoea/ vomiting & \textsc{Red}: dehydration with lethargy (0.9). \textsc{Yellow}: dehydration or blood in stool; age under 1 year \\
+\hline
+\end{tabular}
+\label{tab:trees}
+\end{center}
+\end{table}
+
+\subsection{Layer 3: Constrained LLM}
+
+Layer~3 sends the conversation to an LLM with a fixed system prompt. The prompt states the four levels and four absolute rules: when uncertain between two levels, choose the more urgent one; never output a level below the current floor; ask at most one follow-up question per turn, and only if the answer could change the level; and never give a diagnosis, a medicine name or a dosage. The structured features from Layer~2 are included in the prompt so that the LLM sees the same evidence as the rules. The LLM must reply with a JSON object containing exactly four fields: \texttt{level}, a one-sentence \texttt{rationale}, an optional \texttt{followUpQuestion} and an optional \texttt{specialtyHint} chosen from a fixed list of specialties.
+
+The reply is validated before use. A reply that is not valid JSON, or whose level is not one of the four allowed values, is rejected; the engine then repeats the request once with the instruction to return only valid JSON. If the second reply is also invalid, or the LLM cannot be reached, the engine returns \textsc{Yellow} with the explanation that the assessment could not be completed. If the reply contains a follow-up question, the question is shown to the patient, the answer is appended to the conversation and all three layers are applied again to the updated text. At most five follow-up questions are allowed; after the fifth, the prompt instructs the LLM to conclude.
+
+\subsection{Monotone Level Floor and Explanation Trace}
+
+Let $f_t$ denote the floor after step $t$ and $\ell_t$ the level proposed at that step. The floor is updated as
+\begin{equation}
+f_t = \max(f_{t-1}, \ell_t), \qquad f_0 = \textsc{Blue},
+\end{equation}
+and the level returned to the patient is
+\begin{equation}
+\ell^{*} = \max(\ell_{\text{final}}, f_t),
+\end{equation}
+where the maximum follows the order of the urgency scale. A level reached by a rule can therefore be raised by the LLM but never lowered, and an uncertain Layer~2 leaf still sets the minimum level that the evidence already justifies. Every step appends a line to the explanation trace: the red-flag rule identifier, the tree, branch and level from Layer~2, and the LLM's proposed level with its rationale. The trace is returned with the result so that a clinician can see which layer decided and why.
+
+\begin{figure}[!t]
+\hrule\vspace{3pt}
+\noindent\textbf{Algorithm 1:} Three-layer triage of one patient turn\vspace{2pt}
+\hrule\vspace{3pt}
+\begin{algorithmic}[1]
+\STATE append the utterance to the conversation; $T \leftarrow$ all patient text
+\IF{a red-flag rule matches $T$}
+\STATE $f \leftarrow \textsc{Red}$; \textbf{return} \textsc{Red} with the rule identifier
+\ENDIF
+\STATE $F \leftarrow$ extract features from $T$
+\STATE $(\ell_2, c) \leftarrow$ most urgent leaf and lowest confidence of the trees triggered by $F$
+\IF{a tree was triggered}
+\STATE $f \leftarrow \max(f, \ell_2)$
+\IF{$c \geq 0.8$}
+\STATE \textbf{return} $\max(\ell_2, f)$ with the tree path
+\ENDIF
+\ENDIF
+\STATE $r \leftarrow$ LLM(prompt with $f$, $F$ and questions remaining)
+\IF{$r$ is invalid}
+\STATE $r \leftarrow$ LLM(same prompt + ``return only valid JSON'')
+\ENDIF
+\IF{$r$ is invalid}
+\STATE \textbf{return} $\max(\textsc{Yellow}, f)$ as fallback
+\ENDIF
+\STATE $f \leftarrow \max(f, r.\text{level})$
+\IF{$r$ has a question \AND fewer than 5 questions asked}
+\STATE \textbf{return} the question; the patient's answer starts a new turn
+\ENDIF
+\STATE \textbf{return} $\max(r.\text{level}, f)$ with the rationale
+\end{algorithmic}
+\vspace{2pt}\hrule
+\end{figure}
+
+\section{Experimental Setup}
+
+\subsection{Vignettes and Reference Labels}
+
+A set of 106 synthetic vignettes was written in the form of opening patient messages. The set was designed to probe known weaknesses: 37 emergencies, of which 28 contain no red-flag phrase; four negation traps such as ``no difficulty breathing''; 53 messages whose complaint lies outside the five decision trees; and four messages written in Hinglish. Two authors labelled every vignette independently and blind to the engine's output, in shuffled order, and agreed each final label by discussion, giving 37 \textsc{Red}, 26 \textsc{Yellow}, 21 \textsc{Green} and 22 \textsc{Blue} labels. The engine code and rule file were frozen, and a hash of the engine was recorded, before the vignettes were written.
+
+\subsection{Models, Runs and Configurations}
+
+Two openly available instruction-tuned LLMs were used as Layer~3: Qwen2.5-7B \cite{qwen2024} and Llama-3.1-8B \cite{llama2024}. Both were run locally through an OpenAI-compatible interface at temperature 0.4, so that no patient text left the machine. Each LLM-based configuration was run three times on every vignette. Any follow-up question was answered with a fixed neutral reply stating that no further information was available, so that every run ended with a level. Five configurations were compared: rules only (Layers~1 and~2, with \textsc{Yellow} when no rule is confident), LLM only (the same prompt without rules and without a floor), Layers~1 and~3, Layers~2 and~3, and the full engine.
+
+\subsection{Metrics and Statistical Analysis}
+
+For each configuration, the modal level across the three runs was compared with the reference label. Exact agreement is the share of vignettes with the same level. Under-triage, the primary safety metric, is the share rated less urgent than the reference, and over-triage the share rated more urgent. \textsc{Red} sensitivity is the share of reference emergencies rated \textsc{Red}. Agreement on the ordered scale was summarized with quadratic-weighted kappa $\kappa_w$ \cite{cohen1968}. Consistency is the share of vignettes that received the same level in all three runs, and cost was measured as LLM calls per case. Proportions are reported with 95\% Wilson intervals \cite{wilson1927}, and paired configurations were compared with the exact McNemar test \cite{mcnemar1947}.
+
+\begin{table*}[!t]
+\caption{Triage Performance on 106 Vignettes (\%, Modal Level over Three Runs)}
+\begin{center}
+\begin{tabular}{|l|l|c|c|c|c|c|c|c|}
+\hline
+\textbf{LLM} & \textbf{Configuration} & \textbf{Agreement} & \textbf{Under-triage} & \textbf{Over-triage} & \textbf{\textsc{Red} sens.} & \textbf{$\kappa_w$} & \textbf{Consistency} & \textbf{LLM calls/case} \\
+\hline
+-- & Rules only (L1+L2) & 46.2 & 25.5 & 28.3 & 40.5 & 0.40 & 100.0 & 0.00 \\
+\hline
+Qwen2.5-7B & LLM only & 54.7 & 7.5 & 37.7 & 81.1 & 0.76 & 85.8 & 1.00 \\
+ & L1+L3 & 53.8 & 5.7 & 40.6 & 83.8 & 0.68 & 92.5 & 0.88 \\
+ & L2+L3 & 58.5 & 15.1 & 26.4 & 73.0 & 0.74 & 98.1 & 0.59 \\
+ & Full (L1+L2+L3) & 55.7 & 14.2 & 30.2 & 75.7 & 0.69 & 97.2 & 0.51 \\
+ & L1+L3, L2 escalate-only$^{*}$ & 54.7 & \textbf{4.7} & 40.6 & 86.5 & 0.67 & 92.5 & 0.88 \\
+\hline
+Llama-3.1-8B & LLM only & 52.8 & 9.4 & 37.7 & 83.8 & 0.75 & 86.8 & 1.96 \\
+ & L1+L3 & 53.8 & 5.7 & 40.6 & 91.9 & 0.68 & 87.7 & 1.73 \\
+ & L2+L3 & 58.5 & 13.2 & 28.3 & 78.4 & 0.74 & 94.3 & 1.16 \\
+ & Full (L1+L2+L3) & 54.7 & 12.3 & 33.0 & 81.1 & 0.72 & 90.6 & 0.99 \\
+ & L1+L3, L2 escalate-only$^{*}$ & 53.8 & \textbf{5.7} & 40.6 & 91.9 & 0.68 & 87.7 & 1.73 \\
+\hline
+\multicolumn{9}{l}{$^{*}$Post hoc variant computed from the stored L1+L3 runs (Section~\ref{sec:esc}).}
+\end{tabular}
+\label{tab:triage}
+\end{center}
+\end{table*}
+
+\begin{table}[!t]
+\caption{Vignettes by Deciding Layer in the Full Engine (Correct\,/\,Under\,/\,Over)}
+\begin{center}
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+ & & \multicolumn{2}{c|}{\textbf{Qwen2.5}} & \multicolumn{2}{c|}{\textbf{Llama-3.1}} \\
+\cline{3-6}
+\textbf{Layer} & \textbf{n} & \textbf{Full} & \textbf{LLM only} & \textbf{Full} & \textbf{LLM only} \\
+\hline
+L1 & 13 & 9/0/4 & 10/1/2 & 9/0/4 & 10/0/3 \\
+\hline
+L2 & 39 & 25/12/2 & 21/3/15 & 25/12/2 & 21/5/13 \\
+\hline
+L3 & 54 & 25/3/26 & 27/4/23 & 24/1/29 & 25/5/24 \\
+\hline
+\end{tabular}
+\label{tab:layers}
+\end{center}
+\end{table}
+
+\section{Results and Discussion}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.58\textwidth]{fig_triage_ablation.png}
+\caption{Exact agreement and under-triage of the five configurations for both LLMs (95\% Wilson intervals).}
+\label{fig:ablation}
+\end{figure*}
+
+\subsection{Overall Performance}
+
+Table~\ref{tab:triage} and Fig.~\ref{fig:ablation} summarize the results. Exact agreement did not differ significantly between the LLM-based configurations, which all lay between 53\% and 59\% (full engine versus Qwen2.5 alone, $p=1.000$). The configurations differed mainly in the type of error they made. Used alone, both LLMs were risk-averse: each over-triaged 37.7\% of vignettes and recommended self-care in only four and five cases respectively, against 22 in the reference. Under-triage of the full engine did not differ significantly from that of the LLM alone (14.2\% versus 7.5\%, $p=0.118$; Llama-3.1: $p=0.549$). Fig.~\ref{fig:confusion} shows the shift: the LLM alone moved 14 of 21 \textsc{Green} vignettes to \textsc{Yellow} and 16 of 22 \textsc{Blue} vignettes to \textsc{Green}, whereas the full engine classified 8 \textsc{Green} and 8 \textsc{Blue} vignettes correctly (LLM alone: 7 and 4), at the cost of rating one \textsc{Green} and two \textsc{Blue} vignettes \textsc{Red} and three \textsc{Green} vignettes \textsc{Blue}.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.94\linewidth]{fig_triage_confusion.png}
+\caption{Confusion matrices of Qwen2.5 alone and the full engine (rows: reference level; columns: predicted level).}
+\label{fig:confusion}
+\end{figure}
+
+\subsection{Contribution of Each Layer}
+
+Rules alone were unsafe: they under-triaged 25.5\% of vignettes and recognized only 40.5\% of emergencies, because 28 of the 37 emergencies contain no red-flag phrase. Combining the red-flag rules with the LLM (L1+L3) gave the numerically lowest under-triage among the deployed configurations for both models (5.7\%, against 7.5\% and 9.4\% for the LLMs alone), but the difference was not significant ($p=0.50$ and $0.13$); its cost was that all four negation traps were rated \textsc{Red}. Combining the decision trees with the LLM (L2+L3) gave the lowest over-triage (26.4\%) and the highest under-triage among the LLM-based configurations (15.1\%; $p\geq0.06$ against the LLM alone).
+
+Table~\ref{tab:layers} shows where these errors arise. Layers~1 and~2 decided 12.3\% and 36.8\% of vignettes without any LLM call. On the 39 vignettes decided by Layer~2, the trees over-triaged only 2 (Qwen2.5 alone: 15) but under-triaged 12, for example by rating a five-day fever or a headache in late pregnancy \textsc{Yellow} where the reference was \textsc{Red}. Because a confident tree leaf is final, the LLM never saw these cases.
+
+\subsection{Escalation-Only Rules}\label{sec:esc}
+
+These observations motivated a variant in which Layer~2 may only \emph{raise} the LLM's answer, never replace it. The variant was evaluated post hoc from the stored L1+L3 runs, without new model calls. It gave the lowest under-triage overall, 4.7\% with Qwen2.5 and 5.7\% with Llama-3.1, correcting three and four under-triaged cases of the LLM alone and introducing none, although the difference was not significant ($p=0.250$ and $0.125$). Its cost was an over-triage rate of 40.6\%. This analysis is exploratory and requires prospective confirmation.
+
+\subsection{Consistency, Cost and Robustness}
+
+Because half of the vignettes were decided deterministically, the full engine gave identical levels in all three runs for 97.2\% of vignettes with Qwen2.5, against 85.8\% for the LLM alone, and needed 0.51 instead of 1.00 LLM calls per case. Mean processing time per case fell from 5.4 to 2.8\,s with Qwen2.5 and from 13.3 to 6.4\,s with Llama-3.1. The invalid-output fallback was triggered in one of 318 full-engine runs with Qwen2.5 and never with Llama-3.1, which indicates that the JSON constraint is respected by both models in practice.
+
+\subsection{Limitations}
+
+The consistency and cost gains, the weakness of rules alone and the over-caution of the LLMs used alone do not depend on the reference labels. The under-triage differences between LLM-based configurations, however, were not significant and are sensitive to the reference: under the draft labels written together with the vignettes, the full engine and Qwen2.5 alone both under-triaged 2.8\%. The labels are a consensus of two authors without clinical training, the vignette set is small and mostly in English, only models with 7--8 billion parameters were tested, and the quality of the explanations has not been evaluated with patients or clinicians.
+
+\section{Conclusion and Future Work}
+
+This paper presented a three-layer triage engine in which versioned red-flag rules and decision trees bound the output of a constrained large language model through a monotone level floor, and every decision is returned with an explanation trace. On 106 synthetic patient messages, exact agreement was similar for all LLM-based configurations, but the layers changed the type of error: the LLMs alone were consistently over-cautious, rules alone missed most emergencies without warning keywords, and the full engine made answers reproducible in 97.2\% of cases while halving LLM calls and processing time, without a significant change in agreement or under-triage. Red-flag rules and an escalation-only use of the decision trees gave numerically, but not significantly, lower under-triage. Future work will validate the reference labels with clinicians, extend the vignette set to more complaints and Indian languages, adopt the escalation-only design for Layer~2 with improved negation handling, and evaluate the explanation traces in a user study.
+
+\begin{thebibliography}{00}
+
+\bibitem{semigran2015} H. L. Semigran, J. A. Linder, C. Gidengil, and A. Mehrotra, ``Evaluation of symptom checkers for self diagnosis and triage: Audit study,'' \textit{BMJ}, vol. 351, Art. no. h3480, 2015.
+
+\bibitem{delourme2024} S. Delourme, A. Redjdal, J. Bouaud, and B. Seroussi, ``Measured performance and healthcare professional perception of large language models used as clinical decision support systems: A scoping review,'' \textit{Stud. Health Technol. Inform.}, vol. 316, 2024, doi: 10.3233/SHTI240543.
+
+\bibitem{gilboy2012} N. Gilboy, P. Tanabe, D. Travers, and A. M. Rosenau, \textit{Emergency Severity Index (ESI): A Triage Tool for Emergency Department Care, Version 4, Implementation Handbook}. Rockville, MD, USA: Agency for Healthcare Research and Quality, 2012.
+
+\bibitem{barnett1987} G. O. Barnett, J. J. Cimino, J. A. Hupp, and E. P. Hoffer, ``DXplain: An evolving diagnostic decision-support system,'' \textit{JAMA}, vol. 258, no. 1, pp. 67--74, 1987.
+
+\bibitem{miller1994} R. A. Miller, ``Medical diagnostic decision support systems---Past, present, and future,'' \textit{J. Am. Med. Inform. Assoc.}, vol. 1, no. 1, pp. 8--27, 1994.
+
+\bibitem{selvam2026} V. B. R, V. K, and H. Selvam, ``A multimodal explainable AI platform for intelligent patient triage and clinical decision support,'' in \textit{Proc. IEEE Int. Conf. AI-Enabled Smart Solutions for Industry, Governance, Healthcare, and Sustainable Development (AISIGH-SD)}, Bhubaneswar, India, 2026, to appear.
+
+\bibitem{marchiori2020} C. Marchiori \textit{et al.}, ``Artificial intelligence decision support for medical triage,'' in \textit{AMIA Annu. Symp. Proc.}, 2020, pp. 793--802.
+
+\bibitem{kuttan2025} N. Kuttan, A. Pundkar, C. Gadkari, A. Patel, and A. Kumar, ``Transforming emergency medicine with artificial intelligence: From triage to clinical decision support,'' \textit{Multidiscip. Rev.}, vol. 8, no. 10, Art. no. 2025285, 2025.
+
+\bibitem{liu2024} X. Liu \textit{et al.}, ``Assessing the utility of artificial intelligence throughout the triage outpatients: A prospective randomized controlled clinical study,'' \textit{Front. Public Health}, vol. 12, Art. no. 1391906, 2024.
+
+\bibitem{omar2024} M. Omar, G. N. Nadkarni, E. Klang, and B. S. Glicksberg, ``Large language models in medicine: A review of current clinical trials across healthcare applications,'' \textit{PLOS Digit. Health}, vol. 3, no. 11, Art. no. e0000662, 2024.
+
+\bibitem{wang2024} D. Wang and S. Zhang, ``Large language models in medical and healthcare fields: Applications, advances, and challenges,'' \textit{Artif. Intell. Rev.}, vol. 57, Art. no. 299, 2024.
+
+\bibitem{savage2024} T. Savage, A. Nayak, R. Gallo, E. Rangan, and J. H. Chen, ``Diagnostic reasoning prompts reveal the potential for large language model interpretability in medicine,'' \textit{npj Digit. Med.}, vol. 7, Art. no. 20, 2024.
+
+\bibitem{freyer2024} N. Freyer, D. Gro\ss, and M. Lipprandt, ``The ethical requirement of explainability for AI-DSS in healthcare: A systematic review of reasons,'' \textit{BMC Med. Ethics}, vol. 25, Art. no. 104, 2024.
+
+\bibitem{mienye2024} I. D. Mienye \textit{et al.}, ``A survey of explainable artificial intelligence in healthcare: Concepts, applications, and challenges,'' \textit{Inform. Med. Unlocked}, vol. 51, Art. no. 101587, 2024.
+
+\bibitem{nasarian2024} E. Nasarian, R. Alizadehsani, U. R. Acharya, and K.-L. Tsui, ``Designing interpretable ML system to enhance trust in healthcare: A systematic review to proposed responsible clinician-AI-collaboration framework,'' \textit{Inf. Fusion}, vol. 108, Art. no. 102412, 2024.
+
+\bibitem{qwen2024} Qwen Team, ``Qwen2.5 technical report,'' arXiv:2412.15115, 2024.
+
+\bibitem{llama2024} A. Grattafiori \textit{et al.}, ``The Llama 3 herd of models,'' arXiv:2407.21783, 2024.
+
+\bibitem{cohen1968} J. Cohen, ``Weighted kappa: Nominal scale agreement provision for scaled disagreement or partial credit,'' \textit{Psychol. Bull.}, vol. 70, no. 4, pp. 213--220, 1968.
+
+\bibitem{wilson1927} E. B. Wilson, ``Probable inference, the law of succession, and statistical inference,'' \textit{J. Am. Stat. Assoc.}, vol. 22, no. 158, pp. 209--212, 1927.
+
+\bibitem{mcnemar1947} Q. McNemar, ``Note on the sampling error of the difference between correlated proportions or percentages,'' \textit{Psychometrika}, vol. 12, no. 2, pp. 153--157, 1947.
+
+\end{thebibliography}
+
+\end{document}

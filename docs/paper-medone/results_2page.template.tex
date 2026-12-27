@@ -1,0 +1,111 @@
+\section{Results and Discussion}
+
+The triage engine was evaluated on \NVig{} synthetic patient-message vignettes, and the screening models on held-out data.
+
+\subsection{Triage Evaluation Setup}
+
+\begin{table}[!t]
+\caption{Vignettes by Deciding Layer in the Full Engine (Correct / Under / Over)}
+\begin{center}
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+ & & \multicolumn{2}{c|}{\textbf{Qwen2.5}} & \multicolumn{2}{c|}{\textbf{Llama-3.1}} \\
+\cline{3-6}
+\textbf{Layer} & \textbf{n} & \textbf{Full} & \textbf{LLM only} & \textbf{Full} & \textbf{LLM only} \\
+\hline
+L1 & \ByOneN & \ByOneFullQAcc/\ByOneFullQUnder/\ByOneFullQOver & \ByOneBaseQAcc/\ByOneBaseQUnder/\ByOneBaseQOver & \ByOneFullLAcc/\ByOneFullLUnder/\ByOneFullLOver & \ByOneBaseLAcc/\ByOneBaseLUnder/\ByOneBaseLOver \\
+\hline
+L2 & \ByTwoN & \ByTwoFullQAcc/\ByTwoFullQUnder/\ByTwoFullQOver & \ByTwoBaseQAcc/\ByTwoBaseQUnder/\ByTwoBaseQOver & \ByTwoFullLAcc/\ByTwoFullLUnder/\ByTwoFullLOver & \ByTwoBaseLAcc/\ByTwoBaseLUnder/\ByTwoBaseLOver \\
+\hline
+L3 & \ByThreeN & \ByThreeFullQAcc/\ByThreeFullQUnder/\ByThreeFullQOver & \ByThreeBaseQAcc/\ByThreeBaseQUnder/\ByThreeBaseQOver & \ByThreeFullLAcc/\ByThreeFullLUnder/\ByThreeFullLOver & \ByThreeBaseLAcc/\ByThreeBaseLUnder/\ByThreeBaseLOver \\
+\hline
+\end{tabular}
+\label{tab:layers}
+\end{center}
+\end{table}
+
+\begin{table}[!t]
+\caption{Held-out Performance of Disease-Risk Screening Models}
+\begin{center}
+\begin{tabular}{|l|l|c|c|c|}
+\hline
+\textbf{Disease} & \textbf{Model} & \textbf{ROC-AUC} & \textbf{Recall} & \textbf{Specificity} \\
+\hline
+Heart & Soft-voting ensemble & 0.958 & 0.964 & 0.636 \\
+\hline
+Lung & HistGradientBoosting & 0.966 & 0.896 & 1.000 \\
+\hline
+Kidney & Extra Trees & 1.000 & 1.000 & 1.000 \\
+\hline
+Diabetes & XGBoost & 0.823 & 0.906 & 0.555 \\
+\hline
+Liver & Soft-voting ensemble & 0.744 & 0.897 & 0.390 \\
+\hline
+\end{tabular}
+\label{tab:table1}
+\end{center}
+\end{table}
+
+Layer~1 has eight red-flag rules. Layer~2 has rules for five complaints (fever, cough/cold, headache, abdominal pain, diarrhoea/vomiting), and its confident conclusions are final. Layer~3 is an LLM restricted to \textsc{Blue} (self-care), \textsc{Green}, \textsc{Yellow} or \textsc{Red} (emergency). A level floor stops any layer from lowering an earlier level.
+
+\NVig{} synthetic vignettes were constructed in the form of patient messages. They include emergencies without red-flag keywords, four negation traps (e.g., ``no difficulty breathing''), complaints outside the five rule sets, and four Hinglish messages. Two authors labelled the vignettes blind, in shuffled order, and agreed each level by discussion (\NRed{} \textsc{Red}, \NYellow{} \textsc{Yellow}, \NGreen{} \textsc{Green}, \NBlue{} \textsc{Blue}). The engine was frozen before the vignettes were written.
+
+Five configurations were compared (Table~\ref{tab:triage}), with Qwen2.5-7B \cite{ref13} and Llama-3.1-8B \cite{ref14} as Layer~3, each run \NRuns{} times. The modal level was scored for agreement, under-triage (the primary safety metric), over-triage, \textsc{Red} sensitivity, weighted kappa \cite{ref15} and consistency, with Wilson intervals \cite{ref16} and McNemar tests \cite{ref17}.
+
+\begin{table*}[htbp]
+\caption{Triage Performance on \NVig{} Vignettes (\%, Modal Level Over \NRuns{} Runs)}
+\begin{center}
+\begin{tabular}{|l|l|c|c|c|c|c|c|c|}
+\hline
+\textbf{LLM} & \textbf{Configuration} & \textbf{Agreement} & \textbf{Under-triage} & \textbf{Over-triage} & \textbf{\textsc{Red} sens.} & \textbf{$\kappa_w$} & \textbf{Consistency} & \textbf{LLM calls/case} \\
+\hline
+-- & Rules only (L1+L2) & \RulesAgree & \RulesUnder & \RulesOver & \RulesRedSens & \RulesKappa & \RulesCons & 0.00 \\
+\hline
+Qwen2.5-7B & LLM only & \LlmOnlyQAgree & \LlmOnlyQUnder & \LlmOnlyQOver & \LlmOnlyQRedSens & \LlmOnlyQKappa & \LlmOnlyQCons & \LlmOnlyQCalls \\
+ & L1+L3 & \LoneLthreeQAgree & \LoneLthreeQUnder & \LoneLthreeQOver & \LoneLthreeQRedSens & \LoneLthreeQKappa & \LoneLthreeQCons & \LoneLthreeQCalls \\
+ & L2+L3 & \LtwoLthreeQAgree & \LtwoLthreeQUnder & \LtwoLthreeQOver & \LtwoLthreeQRedSens & \LtwoLthreeQKappa & \LtwoLthreeQCons & \LtwoLthreeQCalls \\
+ & Full (L1+L2+L3) & \FullQAgree & \FullQUnder & \FullQOver & \FullQRedSens & \FullQKappa & \FullQCons & \FullQCalls \\
+ & L1+L3, L2 escalate-only$^{*}$ & \EscQAgree & \textbf{\EscQUnder} & \EscQOver & \EscQRedSens & \EscQKappa & \EscQCons & \LoneLthreeQCalls \\
+\hline
+Llama-3.1-8B & LLM only & \LlmOnlyLAgree & \LlmOnlyLUnder & \LlmOnlyLOver & \LlmOnlyLRedSens & \LlmOnlyLKappa & \LlmOnlyLCons & \LlmOnlyLCalls \\
+ & L1+L3 & \LoneLthreeLAgree & \LoneLthreeLUnder & \LoneLthreeLOver & \LoneLthreeLRedSens & \LoneLthreeLKappa & \LoneLthreeLCons & \LoneLthreeLCalls \\
+ & L2+L3 & \LtwoLthreeLAgree & \LtwoLthreeLUnder & \LtwoLthreeLOver & \LtwoLthreeLRedSens & \LtwoLthreeLKappa & \LtwoLthreeLCons & \LtwoLthreeLCalls \\
+ & Full (L1+L2+L3) & \FullLAgree & \FullLUnder & \FullLOver & \FullLRedSens & \FullLKappa & \FullLCons & \FullLCalls \\
+ & L1+L3, L2 escalate-only$^{*}$ & \EscLAgree & \textbf{\EscLUnder} & \EscLOver & \EscLRedSens & \EscLKappa & \EscLCons & \LoneLthreeLCalls \\
+\hline
+\multicolumn{9}{l}{$^{*}$Post-hoc variant computed from the stored L1+L3 runs (Section~\ref{sec:esc}).}
+\end{tabular}
+\label{tab:triage}
+\end{center}
+\end{table*}
+
+\begin{figure*}[htbp]
+    \centering
+    \includegraphics[width=0.58\textwidth]{fig_triage_ablation.png}
+    \caption{Exact agreement and under-triage of the five configurations for both LLMs (95\% Wilson intervals).}
+    \label{fig:ablation}
+\end{figure*}
+
+\subsection{Overall Triage Performance}
+
+Table~\ref{tab:triage} and Fig.~\ref{fig:ablation} summarize the results. Agreement did not differ significantly across the LLM-based configurations (53--59\%; full engine vs.\ Qwen2.5 alone $p=\McAgreePQ$). The configurations differed mainly in the \emph{type} of error. Used alone, both LLMs were risk-averse: they over-triaged \LlmOnlyQOver\% and \LlmOnlyLOver\% of vignettes and recommended self-care in only \BaseQBlueCount{} and \BaseLBlueCount{} cases, against \NBlue{} in the reference. Under-triage of the full engine did not differ significantly from the LLM alone (\FullQUnder\% vs.\ \LlmOnlyQUnder\%, $p=\McUnderPQ$; Llama-3.1: $p=\McUnderPL$).
+
+\subsection{Contribution of Each Layer}
+
+\textit{Rules alone} were unsafe: they under-triaged \RulesUnder\% of vignettes and recognized only \RulesRedSens\% of emergencies, because \NRedNoKw{} of the \NRed{} emergencies contain no red-flag phrase. \textit{Red-flag rules plus LLM} (L1+L3) had the numerically lowest under-triage with both models (\LoneLthreeQUnder\% vs.\ \LlmOnlyQUnder\% and \LlmOnlyLUnder\% for the LLM alone), but the difference was not significant ($p=0.50$ and $0.13$). Their cost was that all four negation traps were labelled \textsc{Red}. \textit{Rule-based reasoning plus LLM} (L2+L3) gave the lowest over-triage (\LtwoLthreeQOver\%) and the highest under-triage among the LLM configurations (\LtwoLthreeQUnder\%; $p\geq0.06$ vs.\ the LLM alone).
+
+Table~\ref{tab:layers} locates these errors. On the \ByTwoN{} vignettes decided by Layer~2, the rules over-triaged only \ByTwoFullQOver{} (Qwen2.5 alone: \ByTwoBaseQOver{}) but under-triaged \ByTwoFullQUnder{}, e.g., rating fever for five days or headache in late pregnancy \textsc{Yellow} instead of \textsc{Red}. Since a confident rule is final, the LLM never saw these cases. This finding depends on the reference labels (Section~\ref{sec:limits}).
+
+\subsection{Escalation-Only Rules}\label{sec:esc}
+
+We therefore tested, post hoc and without new model calls, a variant in which Layer~2 may only \emph{raise} the LLM's answer. It had the numerically lowest under-triage, \EscQUnder\% with Qwen2.5 and \EscLUnder\% with Llama-3.1, correcting \EscUnderFixedQ{} and \EscUnderFixedL{} cases of the LLM alone and introducing none; the difference was not significant ($p=\EscUnderPQ$ and $\EscUnderPL$). The cost was over-triage of \EscQOver\%. This analysis is exploratory and needs prospective confirmation.
+
+Layers 1 and 2 decided \FullQLayerOne\% and \FullQLayerTwo\% of cases without an LLM call, so the full engine gave identical levels across runs for \FullQCons\% of vignettes (Qwen2.5 alone: \LlmOnlyQCons\%) and halved LLM calls.
+
+\subsection{Disease-Risk Screening Performance}
+
+With recall-constrained thresholds, recall ranged from 0.896 to 1.000 (Table~\ref{tab:table1}); the perfect kidney result reflects the strongly separable UCI dataset, not clinical superiority.
+
+\subsection{Discussion and Limitations}\label{sec:limits}
+
+The consistency and cost gains, the unsafety of rules alone and the over-caution of LLMs alone hold regardless of the labels. Under-triage differences between LLM-based configurations were not significant and depend on the reference: under the draft labels written with the vignettes, the full engine and Qwen2.5 alone both under-triaged 2.8\%. The labels are a consensus of two authors without clinical training, the vignette set is small and mostly English, only 7--8B models were tested, and explanation quality was not evaluated with users.

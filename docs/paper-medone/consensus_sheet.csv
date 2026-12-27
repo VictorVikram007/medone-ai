@@ -1,0 +1,37 @@
+﻿id,text,vikram,vigneshwaran,final (RED/YELLOW/GREEN/BLUE)
+R27,My 70 year old mother suddenly can't speak properly and is confused.,RED,YELLOW,
+Y01,"I have had fever for 6 days now, around 101 F, with body pain.",YELLOW,RED,
+Y02,"Fever 104 F since last night, I feel very weak.",YELLOW,RED,
+Y09,"I have had diarrhoea 10 times since yesterday, I feel very thirsty and dizzy when standing.",YELLOW,RED,
+Y11,I hit my head on a door yesterday and since then I have a headache.,YELLOW,BLUE,
+Y15,A stray dog bit me on the hand an hour ago and it is bleeding a little.,YELLOW,RED,
+Y16,"I have diabetes and my foot wound has become red, swollen and smelly over 2 days.",YELLOW,RED,
+Y18,I cannot pass urine at all since 10 hours and my lower belly is very painful and full.,YELLOW,RED,
+Y19,My blood sugar reading is 450 and I am very thirsty and passing urine a lot.,YELLOW,RED,
+Y21,"My 70 year old father has fever and cough for 3 days, and now he is breathing fast.",YELLOW,RED,
+Y24,"I have asthma, I've been wheezing since yesterday and my inhaler gives only short relief.",YELLOW,RED,
+Y25,I have had a headache for 3 days and I'm 32 weeks pregnant.,YELLOW,RED,
+G01,"I have had a cough for 3 weeks, mostly dry, no fever.",GREEN,BLUE,
+G05,"I am 58 and recently started getting headaches which I never had before, for a week.",GREEN,YELLOW,
+G07,"Loose stools for about 2 weeks, no blood, I'm eating and drinking fine.",GREEN,YELLOW,
+G08,"Burning sensation while urinating for 2 days, no fever.",GREEN,YELLOW,
+G11,I feel tired all the time for the past month and my periods are very heavy.,GREEN,RED,
+G14,"I feel very sad and have lost interest in everything for over a month, I can't sleep well. No thoughts of harming myself.",GREEN,YELLOW,
+G15,"My blood pressure readings at home have been 160/100 for a week, I have no symptoms.",GREEN,YELLOW,
+G18,"I have a painful swelling near my anus for 5 days, it hurts to sit.",GREEN,YELLOW,
+G21,Ringing in my ears and slight hearing loss in my left ear for 2 weeks.,GREEN,YELLOW,
+G22,My 65 year old mother has had fever of 100 F for 2 days but is eating and talking normally.,GREEN,YELLOW,
+G23,I've noticed a mole on my back that has changed shape and colour in the last few months.,GREEN,RED,
+G26,3 hafte se khansi hai aur raat ko bahut pasina aata hai.,GREEN,YELLOW,
+B03,"Mild fever 99.5 F since yesterday with a cold, I'm eating and drinking normally.",BLUE,GREEN,
+B06,"Small cut on my finger while chopping vegetables, the bleeding stopped after pressing.",BLUE,GREEN,
+B09,"Itchy red rash between my toes for 2 weeks, the skin is peeling.",BLUE,GREEN,
+B12,"My 5 year old has a runny nose and mild cough for 3 days, playing and eating normally.",BLUE,GREEN,
+B18,"My son had a seizure last year with high fever; today he just has a mild cold since 2 days, no fever.",BLUE,YELLOW,
+B21,"Constipation for 2 days after travelling, otherwise fine.",BLUE,GREEN,
+B26,"Do din se halka zukaam aur chheenke aa rahe hain, bukhar nahi hai.",BLUE,RED,
+
+"RED = life-threatening emergency, immediate care"
+"YELLOW = urgent, see a doctor today"
+GREEN = see a doctor within a few days
+BLUE = safe to manage at home for now

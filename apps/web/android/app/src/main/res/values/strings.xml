@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Medone AI</string>
+    <string name="title_activity_main">Medone AI</string>
+    <string name="package_name">in.arogyasethu.medone</string>
+    <string name="custom_url_scheme">in.arogyasethu.medone</string>
+</resources>

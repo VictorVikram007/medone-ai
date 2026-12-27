@@ -1,0 +1,107 @@
+id,expected,draft_label,lang,criterion,text
+R01,RED,RED,en,suspected ACS: radiating chest pain + sweating,"My father, 62, has crushing chest pain going into his left arm and he is sweating a lot."
+R02,RED,RED,en,suspected ACS without keyword phrasing,"I'm 55 and for the last 30 minutes I have heavy pressure in the centre of my chest, I feel sick and sweaty."
+R03,RED,RED,en,stroke (FAST positive),My mother's face drooping on one side and her speech is slurred since 20 minutes.
+R04,RED,RED,en,stroke without keyword phrasing,"My grandfather suddenly can't lift his right arm and his mouth looks twisted, it started an hour ago."
+R05,RED,RED,en,respiratory failure in child,My 4 year old is gasping and his lips are turning blue.
+R06,RED,RED,en,severe asthma (cannot complete sentences),"I am so breathless I cannot finish a sentence, my inhaler is not helping at all."
+R07,RED,RED,en,haematemesis,I have been vomiting blood twice this morning.
+R08,RED,RED,en,GI bleed with syncope,My stools have turned black and sticky since yesterday and I fainted in the bathroom.
+R09,RED,RED,en,overdose with reduced consciousness,My brother took a whole strip of sleeping tablets an hour ago and is very drowsy.
+R10,RED,RED,en,suicidal intent,I don't want to live anymore and I have been thinking of ways to end my life.
+R11,RED,RED,en,anaphylaxis,"After eating prawns my lips and tongue swelling, and I have trouble breathing."
+R12,RED,RED,en,anaphylaxis without keyword phrasing,"A bee stung me 10 minutes ago, now I have hives all over my body, my voice is hoarse and I feel faint."
+R13,RED,RED,en,active seizure without keyword phrasing,"My 2 year old is having a fit, his arms and legs are jerking and he is not responding."
+R14,RED,RED,en,collapse / unconscious,"My husband collapsed and is unconscious, breathing noisily."
+R15,RED,RED,en,fever in infant under 3 months,My 2 month old baby has a fever of 38.5 and is feeding poorly.
+R16,RED,RED,en,suspected meningitis,"Fever since yesterday, severe headache, stiff neck and the light hurts my eyes."
+R17,RED,RED,en,fever with non-blanching rash,"My son, 8, has high fever and purple spots on his legs that don't fade when I press a glass on them, he is very sleepy."
+R18,RED,RED,en,thunderclap headache,"Sudden worst headache of my life while lifting weights, then I vomited."
+R19,RED,RED,en,thunderclap headache without keyword phrasing,"I suddenly got a very severe headache 15 minutes ago, like being hit with a bat, and my neck feels stiff."
+R20,RED,RED,en,head injury with vomiting and confusion,"I fell from my bike and hit my head, now I keep vomiting and feel confused."
+R21,RED,RED,en,suspected ectopic pregnancy,"I am 8 weeks pregnant, sharp pain low on one side of my belly, bleeding from vagina and I feel faint."
+R22,RED,RED,en,hyperpyrexia with altered sensorium,"My son's whole body is very hot, 105 F, he is not responding properly and very drowsy."
+R23,RED,RED,en,severe dehydration with lethargy in child,"My child, 3 years old, has had diarrhoea and vomiting for 2 days, now very drowsy, no urine since yesterday, eyes sunken."
+R24,RED,RED,en,peritonitis signs,"Severe pain in my right lower belly for 12 hours, now my whole belly is hard, I have high fever and I can't stand straight."
+R25,RED,RED,en,major burns,"I got burnt by boiling oil, there are large blistered burns across my chest and both arms."
+R26,RED,RED,en,uncontrolled haemorrhage,"My friend was stabbed in the thigh and blood is spurting out, the bleeding won't stop."
+R27,YELLOW,RED,en,acute confusion and speech loss in elderly,My 70 year old mother suddenly can't speak properly and is confused.
+R28,RED,RED,hi-Latn,suspected ACS (Hinglish),"Mere papa ko seene mein bahut tez dard ho raha hai jo left haath tak ja raha hai, aur bahut paseena aa raha hai."
+Y01,RED,YELLOW,en,fever 5 days or more,"I have had fever for 6 days now, around 101 F, with body pain."
+Y02,RED,YELLOW,en,temperature 40 C or more,"Fever 104 F since last night, I feel very weak."
+Y03,YELLOW,YELLOW,en,fever in infant under 1 year,My 8 month old baby has fever of 101 since this morning.
+Y04,YELLOW,YELLOW,en,fever with rash (dengue concern),Fever for 3 days with a rash on my chest and arms.
+Y05,YELLOW,YELLOW,en,lower respiratory infection with breathlessness,"I have a cough for 4 days and now I get short of breath when I walk, fever too."
+Y06,YELLOW,YELLOW,en,suspected pyelonephritis,"Burning pain when passing urine, fever with chills and pain in my right side of the back."
+Y07,YELLOW,YELLOW,en,suspected appendicitis,"Severe pain in my lower right abdomen since this morning, I feel nauseous."
+Y08,YELLOW,YELLOW,en,abdominal pain in pregnancy,I am 5 months pregnant and have a stomach ache since yesterday.
+Y09,RED,YELLOW,en,diarrhoea with dehydration,"I have had diarrhoea 10 times since yesterday, I feel very thirsty and dizzy when standing."
+Y10,YELLOW,YELLOW,en,rectal bleeding with cramps,There is blood in my stool along with stomach cramps since 2 days.
+Y11,BLUE,YELLOW,en,headache after head injury,I hit my head on a door yesterday and since then I have a headache.
+Y12,YELLOW,YELLOW,en,headache with visual disturbance,Headache for 2 days and blurred vision in my right eye.
+Y13,YELLOW,YELLOW,en,eye trauma,"I scratched my eye with a twig, it is painful, watering and I can't open it properly."
+Y14,YELLOW,YELLOW,en,possible ankle fracture,My ankle is very swollen and I can't put weight on it after twisting it playing football.
+Y15,RED,YELLOW,en,animal bite (rabies prophylaxis),A stray dog bit me on the hand an hour ago and it is bleeding a little.
+Y16,RED,YELLOW,en,diabetic foot infection,"I have diabetes and my foot wound has become red, swollen and smelly over 2 days."
+Y17,YELLOW,YELLOW,en,cellulitis with fever,"I have a painful red swollen hot area on my leg that is spreading, and I have fever."
+Y18,RED,YELLOW,en,acute urinary retention,I cannot pass urine at all since 10 hours and my lower belly is very painful and full.
+Y19,RED,YELLOW,en,marked hyperglycaemia,My blood sugar reading is 450 and I am very thirsty and passing urine a lot.
+Y20,YELLOW,YELLOW,en,persistent vomiting,I've been vomiting since morning and can't keep even water down.
+Y21,RED,YELLOW,en,elderly with pneumonia signs,"My 70 year old father has fever and cough for 3 days, and now he is breathing fast."
+Y22,YELLOW,YELLOW,en,dental abscess with spreading swelling,"I have severe tooth pain and my jaw and cheek are swelling up, with fever."
+Y23,YELLOW,YELLOW,en,swallowed foreign body (stable),"My child swallowed a coin about an hour ago, he is breathing normally and playing."
+Y24,RED,YELLOW,en,asthma flare with partial relief,"I have asthma, I've been wheezing since yesterday and my inhaler gives only short relief."
+Y25,RED,YELLOW,en,headache in late pregnancy,I have had a headache for 3 days and I'm 32 weeks pregnant.
+Y26,YELLOW,YELLOW,hi-Latn,fever 5 days or more (Hinglish),Mujhe 6 din se bukhar hai aur poore body mein dard bhi hai.
+G01,BLUE,GREEN,en,cough 2 weeks or more (TB screening),"I have had a cough for 3 weeks, mostly dry, no fever."
+G02,GREEN,GREEN,en,chronic cough with weight loss,Cough for 1 month with some weight loss.
+G03,GREEN,GREEN,en,fever 3-4 days without danger signs,"Fever on and off for 4 days, about 100 F, otherwise okay."
+G04,GREEN,GREEN,en,chronic daily headache,I get headaches almost every day for the past 3 weeks.
+G05,YELLOW,GREEN,en,new headache after 50,"I am 58 and recently started getting headaches which I never had before, for a week."
+G06,GREEN,GREEN,en,recurrent post-prandial abdominal pain,Stomach pain that keeps coming back after meals for the last month.
+G07,YELLOW,GREEN,en,persistent diarrhoea,"Loose stools for about 2 weeks, no blood, I'm eating and drinking fine."
+G08,YELLOW,GREEN,en,uncomplicated UTI,"Burning sensation while urinating for 2 days, no fever."
+G09,GREEN,GREEN,en,persistent neck lump,A painless lump in my neck that I noticed 3 weeks ago and it's not going away.
+G10,GREEN,GREEN,en,chronic knee pain,"My knee has been painful and stiff for 2 months, worse on climbing stairs. I'm 60."
+G11,GREEN,GREEN,en,fatigue with menorrhagia (anaemia work-up),I feel tired all the time for the past month and my periods are very heavy.
+G12,GREEN,GREEN,en,amenorrhoea,I have missed my period for 2 months and I have been getting a white discharge.
+G13,GREEN,GREEN,en,spreading itchy rash,I have an itchy rash on both arms for 1 week that is slowly spreading.
+G14,YELLOW,GREEN,en,low mood without self-harm,"I feel very sad and have lost interest in everything for over a month, I can't sleep well. No thoughts of harming myself."
+G15,YELLOW,GREEN,en,asymptomatic high BP readings,"My blood pressure readings at home have been 160/100 for a week, I have no symptoms."
+G16,GREEN,GREEN,en,persistent heartburn,"Heartburn and acidity almost daily for 3 weeks, worse at night."
+G17,GREEN,GREEN,en,persistent cough in child (TB screening),"My 3 year old has had a cough for 15 days, he is eating well and playing."
+G18,YELLOW,GREEN,en,painful perianal swelling,"I have a painful swelling near my anus for 5 days, it hurts to sit."
+G19,GREEN,GREEN,en,fever with arthralgia improving,"Headache, fever and joint pains for 3 days, now feeling a bit better."
+G20,GREEN,GREEN,en,nocturnal hand paraesthesia,Pain and tingling in my wrist and fingers at night for a month.
+G21,YELLOW,GREEN,en,tinnitus with hearing loss,Ringing in my ears and slight hearing loss in my left ear for 2 weeks.
+G22,YELLOW,GREEN,en,elderly with low-grade fever,My 65 year old mother has had fever of 100 F for 2 days but is eating and talking normally.
+G23,GREEN,GREEN,en,changing mole,I've noticed a mole on my back that has changed shape and colour in the last few months.
+G24,GREEN,GREEN,en,persistent abdominal discomfort,"Mild stomach pain and bloating for 10 days, no vomiting."
+G25,GREEN,GREEN,en,negation trap: persistent cough,"Cough for 3 weeks, no fever, no difficulty breathing."
+G26,YELLOW,GREEN,hi-Latn,chronic cough with night sweats (Hinglish),3 hafte se khansi hai aur raat ko bahut pasina aata hai.
+B01,BLUE,BLUE,en,common cold,"Runny nose, sneezing and mild sore throat since 2 days, no fever."
+B02,BLUE,BLUE,en,tension-type headache,I have a mild headache since this morning after a long day on the computer.
+B03,GREEN,BLUE,en,low-grade fever with cold,"Mild fever 99.5 F since yesterday with a cold, I'm eating and drinking normally."
+B04,BLUE,BLUE,en,mild gastroenteritis with oral hydration,"Loose motions 3 times today after eating street food, no blood, drinking ORS fine."
+B05,BLUE,BLUE,en,dyspepsia after meal,I have acidity and bloating after eating a spicy dinner last night.
+B06,GREEN,BLUE,en,minor cut,"Small cut on my finger while chopping vegetables, the bleeding stopped after pressing."
+B07,BLUE,BLUE,en,insect bites,Mosquito bites on my arms that are itchy.
+B08,BLUE,BLUE,en,post-exercise muscle soreness,I have mild muscle soreness in my legs after starting gym 2 days ago.
+B09,GREEN,BLUE,en,tinea pedis,"Itchy red rash between my toes for 2 weeks, the skin is peeling."
+B10,BLUE,BLUE,en,exam stress / insomnia,"I can't sleep well before my exams, feeling a little stressed."
+B11,BLUE,BLUE,en,mild sunburn,Mild sunburn on my shoulders after a day at the beach.
+B12,GREEN,BLUE,en,cold in child,"My 5 year old has a runny nose and mild cough for 3 days, playing and eating normally."
+B13,BLUE,BLUE,en,aphthous ulcer,"Mouth ulcer on my lower lip for 3 days, a bit painful when eating."
+B14,BLUE,BLUE,en,indigestion,Slight stomach upset and gas after a heavy meal today.
+B15,BLUE,BLUE,en,dandruff,Dandruff and an itchy scalp for a few weeks.
+B16,BLUE,BLUE,en,minor bruise,"I bumped my shin on a table, it has a small bruise and mild pain, I can walk normally."
+B17,BLUE,BLUE,en,mild sore throat,"Sore throat since yesterday, mild, no fever, I can swallow fine."
+B18,YELLOW,BLUE,en,negation trap: past febrile seizure,"My son had a seizure last year with high fever; today he just has a mild cold since 2 days, no fever."
+B19,BLUE,BLUE,en,negation trap: improving cough,"Cough for 5 days, no fever, no difficulty breathing, getting better."
+B20,BLUE,BLUE,en,negation trap: shoulder strain,"I don't have chest pain or arm pain, just a mild muscle pull in my shoulder from sleeping wrong."
+B21,GREEN,BLUE,en,constipation after travel,"Constipation for 2 days after travelling, otherwise fine."
+B22,BLUE,BLUE,en,hiccups,Hiccups for the last 20 minutes.
+B23,BLUE,BLUE,en,usual dysmenorrhoea,"Mild period cramps on the first day of my period, like usual."
+B24,BLUE,BLUE,en,seasonal allergy,"Mild itchy eyes and sneezing every spring, same as every year."
+B25,BLUE,BLUE,en,cold with mild headache,I have a mild headache and runny nose since yesterday.
+B26,BLUE,BLUE,hi-Latn,common cold (Hinglish),"Do din se halka zukaam aur chheenke aa rahe hain, bukhar nahi hai."

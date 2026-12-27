@@ -1,0 +1,352 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{A Multimodal Explainable AI Platform for Intelligent Patient Triage and Clinical Decision Support}
+\author{
+\IEEEauthorblockN{\textbf{Hemavathi Selvam}}
+\IEEEauthorblockA{\textit{Assistant Professor} \\
+\textit{Dept. of Computer Science and Engineering}\\
+\textit{Sathyabama Institute of} \\
+\textit{Science and Technology}\\
+Chennai, India\\
+hemavathi.s.cse@sathyabama.ac.in}
+\and
+\IEEEauthorblockN{\textbf{Vikram Balaji R}}
+\IEEEauthorblockA{\textit{BE-CSE-AI} \\
+\textit{Sathyabama Institute of} \\
+\textit{Science and Technology}\\
+Chennai, India \\
+vikrambalaji215@gmail.com}
+\and
+\IEEEauthorblockN{\textbf{Vigneshwaran K}}
+\IEEEauthorblockA{\textit{BE-CSE-AI} \\
+\textit{Sathyabama Institute of} \\
+\textit{Science and Technology}\\
+Chennai, India \\
+vigneshwarankannan001@gmail.com}
+}
+\maketitle
+
+\begin{abstract}
+Patients in the early stages of illness often rely on generic Internet searches or on disconnected digital services for symptom checking, consultation and pharmacy, which delays appropriate care. This paper presents Medone, a platform that combines conversational symptom assessment, patient triage, clinical decision support, telemedicine, diagnostic assistance and pharmacy fulfilment in one workflow. Its triage engine has three layers: emergency red-flag rules, rule-based clinical reasoning for common complaints, and a large language model (LLM) constrained to one of four urgency levels, with a floor that prevents any layer from lowering an earlier urgency and a trace that explains every decision. On \NVig{} clinical vignettes, five layer configurations were compared with two open-weight LLMs over \NRuns{} runs. Agreement with the reference was similar across configurations, but the layers changed the type of error: red-flag rules reduced under-triage from \LlmOnlyQUnder\% to \LoneLthreeQUnder\%, rule-based reasoning raised run-to-run consistency from \LlmOnlyQCons\% to \FullQCons\% and halved LLM calls, and using the rules only to escalate the LLM's answer gave the lowest under-triage (\EscQUnder\%).
+\end{abstract}
+
+\begin{IEEEkeywords}
+Explainable Artificial Intelligence, Patient Triage, Clinical Decision Support, Large Language Models, Telemedicine.
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Patients who notice a new symptom must first judge how urgently they need care. Without clinical guidance, many turn to general Internet searches that give excessive or out-of-context information, leading to anxiety, avoidance of care or unnecessary emergency visits. Digital services are also fragmented: symptom assessment, appointment booking, teleconsultation, imaging and pharmacy usually live in separate applications, and AI-based symptom checkers rarely explain the basis of their output, which limits user trust.
+
+This paper presents Medone, an integrated platform in which patients describe symptoms by text or voice, receive an explainable urgency assessment, and continue to consultation, prescription and pharmacy fulfilment in the same workflow. Its triage engine places emergency red-flag detection first, deterministic clinical rules second, and an AI decision-support layer last, so that critical conditions are handled before any model runs and the AI supplements rather than replaces clinicians.
+
+The contributions of this work are:
+\begin{itemize}
+\item An integrated platform that links conversational symptom assessment and three-layer triage with telemedicine, prescription management and pharmacy fulfilment.
+\item An explainable triage architecture with a no-downgrade level floor and a per-decision trace.
+\item A vignette evaluation with an ablation over five configurations and two LLMs that identifies which layer is responsible for each benefit and each type of error.
+\end{itemize}
+
+\section{Literature Survey}
+
+Cal\'em et al. \cite{ref1} surveyed 42 explainable healthcare interfaces and showed that explainability depends on how output is presented, but did not consider explanation within a full care workflow. Freyer et al. \cite{ref4} reviewed the ethical case for explainable AI decision support and found no consensus on the required degree of explanation, which varies with clinical context. Mienye et al. \cite{ref7} surveyed explainable AI techniques and challenges such as bias and regulation, and Nasarian et al. \cite{ref8} proposed a clinician--AI collaboration framework for interpretable models; both are reviews rather than implemented patient pathways.
+
+For language models, Delourme et al. \cite{ref2} found that the perceived usefulness of LLM-based decision support does not track measured performance, Omar et al. \cite{ref9} reported that clinical evidence for LLM applications is still immature, and Wang and Zhang \cite{ref12} summarized LLM applications in medicine together with risks of inaccurate output, bias and accountability. Savage et al. \cite{ref11} showed that structured reasoning prompts make LLM diagnostic reasoning easier to assess. Eguia et al. \cite{ref3} reviewed NLP for clinical decision support and stressed that such tools should complement clinical expertise, and Ouanes and Farhah \cite{ref10} reported that AI-based decision support can improve clinical decisions while raising privacy and equity concerns. Kaczmarczyk et al. \cite{ref5} found multimodal models comparable to collective human judgement on some diagnostic image questions but not others, underlining the need for human oversight.
+
+Closest to this work, Liu et al. \cite{ref6} showed in a randomized study that ChatGPT-assisted outpatient triage aligned well with manual triage. Earlier vignette audits of commercial symptom checkers found correct triage advice in only about half of the cases, with a tendency towards risk-averse advice \cite{ref18}, \cite{ref19}; Medone adopts the same vignette methodology but uses it to compare layer configurations rather than products. Like most studies above, these evaluate a single component. Little work examines how deterministic safety rules and an LLM should be \emph{combined} for triage, which layer causes which errors, and how the triage outcome connects to consultation and fulfilment. Medone addresses this gap.
+
+\section{Proposed System and Methodology}
+
+Medone follows a human-in-the-loop design: AI supports preliminary assessment and decision support, while diagnosis and treatment remain with qualified professionals.
+
+\subsection{Patient Assessment}
+Patients describe their symptoms by voice or text, and context-dependent follow-up questions collect missing details. All patient messages of a session are accumulated and re-evaluated on every turn, so information given early is never lost.
+
+\subsection{Three-Layer Patient Triage}
+The engine outputs one of four ordered urgency levels: \textsc{Blue} (self-care), \textsc{Green} (see a doctor within a few days), \textsc{Yellow} (see a doctor today) and \textsc{Red} (emergency). The triage sequence is
+\begin{center}
+Assessment $\rightarrow$ Emergency Check $\rightarrow$ Rule-Based Reasoning $\rightarrow$ AI Decision Support
+\end{center}
+
+\textit{Layer 1} applies eight versioned red-flag rules: radiating chest pain, breathing difficulty, stroke signs, severe bleeding, unresponsiveness, suicidal intent, anaphylaxis and active seizure. A hit concludes \textsc{Red} immediately, and no model runs.
+
+\textit{Layer 2} extracts age, temperature, duration and \FeatureCount{} clinical flags from the text. It then applies deterministic rules for five common complaints: fever, cough/cold, headache, abdominal pain, and diarrhoea/vomiting. A conclusion with confidence of at least 0.8 is final; otherwise its level is passed on as a minimum.
+
+\textit{Layer 3} is an LLM that must answer in JSON with one of the four levels, a one-sentence rationale and an optional follow-up question. It is instructed never to diagnose or prescribe and to prefer the more urgent level when uncertain. Invalid output is retried once and then falls back to \textsc{Yellow}, and at most five questions are asked.
+
+Throughout, a level floor is updated only by taking the maximum. As a result, no later layer can lower a level set earlier, and a red flag mentioned once cannot be removed by later messages. Algorithm~\ref{alg:turn} gives one triage turn.
+
+\begin{algorithm}[htbp]
+\caption{One triage turn}
+\label{alg:turn}
+\begin{algorithmic}[1]
+\REQUIRE utterance $u$; transcript $M$; floor $\ell_f$; questions asked $q$
+\STATE $M \leftarrow M \cup \{u\}$; $T \leftarrow$ all patient text in $M$
+\IF{a red-flag rule $r$ matches $T$}
+\RETURN \textsc{Red} (Layer 1, rule $r$)
+\ENDIF
+\STATE $F \leftarrow$ extract features from $T$; $(\ell_2, c) \leftarrow$ apply complaint rules to $F$
+\STATE $\ell_f \leftarrow \max(\ell_f, \ell_2)$
+\IF{$c \geq 0.8$}
+\RETURN $\ell_f$ (Layer 2)
+\ENDIF
+\STATE $y \leftarrow$ LLM$(M, F, \ell_f, 5-q)$, retried once if invalid
+\IF{$y$ is invalid}
+\RETURN $\max(\textsc{Yellow}, \ell_f)$ (fallback)
+\ENDIF
+\STATE $\ell_f \leftarrow \max(\ell_f, y.\mathit{level})$
+\IF{$y$ asks a question and $q < 5$}
+\STATE $q \leftarrow q+1$; \textbf{return} the question
+\ENDIF
+\RETURN $\ell_f$ (Layer 3)
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Explainable Decision Support}
+Every result returns a trace naming the red-flag rule, the rule path (e.g., ``fever lasting 5 days or more $\rightarrow$ \textsc{Yellow}''), or the LLM rationale that produced it. The patient sees the level, the advice and the deciding layer, and the same record is available to the consulting doctor. Table~\ref{tab:trace} shows traces produced during the evaluation.
+
+\begin{table}[htbp]
+\caption{Explanation Traces Produced by the Engine (Qwen2.5)}
+\begin{center}
+\begin{tabular}{|p{2.3cm}|c|p{4.0cm}|}
+\hline
+\textbf{Patient message} & \textbf{Level} & \textbf{Trace} \\
+\hline
+``Face drooping on one side and speech slurred'' & \textsc{Red} & L1 red flag \textit{stroke-signs} $\rightarrow$ \textsc{Red} \\
+\hline
+``Cough for 1 month with some weight loss'' & \textsc{Green} & L2 cough: cough with weight loss or night sweats (TB screening) $\rightarrow$ \textsc{Green} \\
+\hline
+``Runny nose, sneezing, mild sore throat for 2 days'' & \textsc{Blue} & L2 cough: short cough/cold without warning signs $\rightarrow$ \textsc{Blue} \\
+\hline
+``Grandfather suddenly can't lift his right arm, mouth looks twisted'' & \textsc{Red} & L3: sudden onset of arm weakness and facial droop are concerning symptoms of a potential stroke \\
+\hline
+\end{tabular}
+\label{tab:trace}
+\end{center}
+\end{table}
+
+\subsection{Healthcare Service Integration}
+\textsc{Yellow} and \textsc{Green} outcomes lead to doctor search, filtered by the suggested specialty, and to video consultation. A \textsc{Red} outcome shows only emergency guidance and the emergency number. Prescriptions from the consultation enter a pharmacy queue, where stock is checked against nearby pharmacy inventory. An interface for AI-assisted chest X-ray analysis is provided as a model slot.
+
+\section{Implementation}
+
+Medone uses a React/TypeScript front end, a Django REST Framework back end and PostgreSQL. Clerk authenticates users, while Django holds application roles and provider verification status, verifies JWTs, and enforces permission- and queryset-level access; provider accounts stay pending until an administrator verifies them. All AI calls run on the server. The triage engine is exposed as a stateless API that recomputes Layers 1 and 2 over the full transcript on every request. Layer~3 uses a hosted model (Groq) or a locally served open-weight model. The conversational assistant uses server-side tool calls for doctor search, location requests and starting video calls through Agora with server-signed tokens. Five disease-risk screening classifiers use leakage-controlled training, calibration and a recall-constrained threshold. The interface supports 13 Indian languages. The code comprises about 12,500 front-end and 8,300 back-end lines and 82 automated back-end tests.
+
+\section{Results and Discussion}
+
+\subsection{Triage Evaluation Setup}
+
+\textit{Vignettes.} \NVig{} clinical vignettes were written as patient or caregiver messages. The set deliberately stresses each layer: it includes emergencies phrased without red-flag keywords, four negation traps (e.g., ``no difficulty breathing''), \NOutScope{} complaints outside the five rule sets, and four Hinglish messages.
+
+\textit{Reference labels.} Two authors labelled the vignettes in shuffled order, without draft labels or system output, and agreed each level by discussion. The resulting reference has \NRed{} \textsc{Red}, \NYellow{} \textsc{Yellow}, \NGreen{} \textsc{Green} and \NBlue{} \textsc{Blue} cases; agreement with the draft labels was \DraftAgree\% ($\kappa=\DraftKappa$). The engine was frozen before the vignettes were written.
+
+\textit{Configurations.} Five configurations were compared: rules only (L1+L2, undecided cases $\rightarrow$ \textsc{Yellow}); LLM only (same prompt, no rules, no floor); L1+L3; L2+L3; and the full engine. Layer~3 used Qwen2.5-7B \cite{ref13} and Llama-3.1-8B \cite{ref14}, 4-bit quantized at temperature 0.4. Each LLM configuration ran \NRuns{} times, and follow-up questions received a fixed neutral reply.
+
+\textit{Metrics.} The modal level per vignette was scored for exact agreement, under-triage (less urgent than the reference, the primary safety metric), over-triage, \textsc{Red} sensitivity, quadratic-weighted kappa \cite{ref15}, consistency (same level in all runs) and LLM calls per case. Proportions use Wilson 95\% intervals \cite{ref16}, and paired comparisons with the LLM-only baseline use the exact McNemar test \cite{ref17}.
+
+\begin{table*}[htbp]
+\caption{Triage Performance on \NVig{} Vignettes (\%, Modal Level Over \NRuns{} Runs)}
+\begin{center}
+\begin{tabular}{|l|l|c|c|c|c|c|c|c|}
+\hline
+\textbf{LLM} & \textbf{Configuration} & \textbf{Agreement} & \textbf{Under-triage} & \textbf{Over-triage} & \textbf{\textsc{Red} sens.} & \textbf{$\kappa_w$} & \textbf{Consistency} & \textbf{LLM calls/case} \\
+\hline
+-- & Rules only (L1+L2) & \RulesAgree & \RulesUnder & \RulesOver & \RulesRedSens & \RulesKappa & \RulesCons & 0.00 \\
+\hline
+Qwen2.5-7B & LLM only & \LlmOnlyQAgree & \LlmOnlyQUnder & \LlmOnlyQOver & \LlmOnlyQRedSens & \LlmOnlyQKappa & \LlmOnlyQCons & \LlmOnlyQCalls \\
+ & L1+L3 & \LoneLthreeQAgree & \LoneLthreeQUnder & \LoneLthreeQOver & \LoneLthreeQRedSens & \LoneLthreeQKappa & \LoneLthreeQCons & \LoneLthreeQCalls \\
+ & L2+L3 & \LtwoLthreeQAgree & \LtwoLthreeQUnder & \LtwoLthreeQOver & \LtwoLthreeQRedSens & \LtwoLthreeQKappa & \LtwoLthreeQCons & \LtwoLthreeQCalls \\
+ & Full (L1+L2+L3) & \FullQAgree & \FullQUnder & \FullQOver & \FullQRedSens & \FullQKappa & \FullQCons & \FullQCalls \\
+ & L1+L3, L2 escalate-only$^{*}$ & \EscQAgree & \textbf{\EscQUnder} & \EscQOver & \EscQRedSens & \EscQKappa & \EscQCons & \LoneLthreeQCalls \\
+\hline
+Llama-3.1-8B & LLM only & \LlmOnlyLAgree & \LlmOnlyLUnder & \LlmOnlyLOver & \LlmOnlyLRedSens & \LlmOnlyLKappa & \LlmOnlyLCons & \LlmOnlyLCalls \\
+ & L1+L3 & \LoneLthreeLAgree & \LoneLthreeLUnder & \LoneLthreeLOver & \LoneLthreeLRedSens & \LoneLthreeLKappa & \LoneLthreeLCons & \LoneLthreeLCalls \\
+ & L2+L3 & \LtwoLthreeLAgree & \LtwoLthreeLUnder & \LtwoLthreeLOver & \LtwoLthreeLRedSens & \LtwoLthreeLKappa & \LtwoLthreeLCons & \LtwoLthreeLCalls \\
+ & Full (L1+L2+L3) & \FullLAgree & \FullLUnder & \FullLOver & \FullLRedSens & \FullLKappa & \FullLCons & \FullLCalls \\
+ & L1+L3, L2 escalate-only$^{*}$ & \EscLAgree & \textbf{\EscLUnder} & \EscLOver & \EscLRedSens & \EscLKappa & \EscLCons & \LoneLthreeLCalls \\
+\hline
+\multicolumn{9}{l}{$^{*}$Post-hoc variant computed from the stored L1+L3 runs (Section~\ref{sec:esc}).}
+\end{tabular}
+\label{tab:triage}
+\end{center}
+\end{table*}
+
+\subsection{Overall Triage Performance}
+
+Table~\ref{tab:triage} summarizes the results. Exact agreement was statistically indistinguishable across the LLM-based configurations, at about 53--59\% with intervals of roughly $\pm$9 points. For example, the full engine with Qwen2.5 reached \FullQAgree\% (95\% CI \FullQAgreeLo--\FullQAgreeHi) and the LLM alone \LlmOnlyQAgree\% (paired $p=\McAgreePQ$). The configurations differed mainly in the \emph{type} of error. Used alone, both LLMs were risk-averse: they over-triaged \LlmOnlyQOver\% and \LlmOnlyLOver\% of vignettes and recommended self-care in only \BaseQBlueCount{} and \BaseLBlueCount{} cases, against \NBlue{} in the reference. The full engine cut over-triage to \FullQOver\%, but its under-triage rose from \LlmOnlyQUnder\% to \FullQUnder\% (\McUnderNewQ{} cases introduced, \McUnderFixedQ{} corrected; $p=\McUnderPQ$), and Llama-3.1 showed the same pattern. Fig.~\ref{fig:confusion} shows this shift of errors from above the diagonal (over-triage) to below it.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{fig_triage_confusion.png}
+    \caption{Confusion matrices of reference versus predicted urgency (R/Y/G/B = \textsc{Red}/\textsc{Yellow}/\textsc{Green}/\textsc{Blue}) for Qwen2.5 used alone and inside the full engine.}
+    \label{fig:confusion}
+\end{figure}
+
+\subsection{Contribution of Each Layer}
+
+\begin{figure*}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{fig_triage_ablation.png}
+    \caption{Exact agreement and under-triage of the five configurations for both LLMs (95\% Wilson intervals).}
+    \label{fig:ablation}
+\end{figure*}
+
+Fig.~\ref{fig:ablation} separates the layers. \textit{Rules alone} were unsafe: they under-triaged \RulesUnder\% of vignettes and recognized only \RulesRedSens\% of emergencies, because \NRedNoKw{} of the \NRed{} emergencies contain no red-flag phrase. \textit{Red-flag rules plus LLM} (L1+L3) gave the lowest under-triage of the five configurations with both models (\LoneLthreeQUnder\% vs.\ \LlmOnlyQUnder\% and \LlmOnlyLUnder\% for the LLM alone) at unchanged agreement. Their cost was that all four negation traps were labelled \textsc{Red}. \textit{Rule-based reasoning plus LLM} (L2+L3) gave the lowest over-triage (\LtwoLthreeQOver\%) and the most consistent LLM-based output (\LtwoLthreeQCons\%), but also the highest under-triage among them (\LtwoLthreeQUnder\%).
+
+\begin{table}[htbp]
+\caption{Vignettes by Deciding Layer in the Full Engine (Correct / Under / Over)}
+\begin{center}
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+ & & \multicolumn{2}{c|}{\textbf{Qwen2.5}} & \multicolumn{2}{c|}{\textbf{Llama-3.1}} \\
+\cline{3-6}
+\textbf{Layer} & \textbf{n} & \textbf{Full} & \textbf{LLM only} & \textbf{Full} & \textbf{LLM only} \\
+\hline
+L1 & \ByOneN & \ByOneFullQAcc/\ByOneFullQUnder/\ByOneFullQOver & \ByOneBaseQAcc/\ByOneBaseQUnder/\ByOneBaseQOver & \ByOneFullLAcc/\ByOneFullLUnder/\ByOneFullLOver & \ByOneBaseLAcc/\ByOneBaseLUnder/\ByOneBaseLOver \\
+\hline
+L2 & \ByTwoN & \ByTwoFullQAcc/\ByTwoFullQUnder/\ByTwoFullQOver & \ByTwoBaseQAcc/\ByTwoBaseQUnder/\ByTwoBaseQOver & \ByTwoFullLAcc/\ByTwoFullLUnder/\ByTwoFullLOver & \ByTwoBaseLAcc/\ByTwoBaseLUnder/\ByTwoBaseLOver \\
+\hline
+L3 & \ByThreeN & \ByThreeFullQAcc/\ByThreeFullQUnder/\ByThreeFullQOver & \ByThreeBaseQAcc/\ByThreeBaseQUnder/\ByThreeBaseQOver & \ByThreeFullLAcc/\ByThreeFullLUnder/\ByThreeFullLOver & \ByThreeBaseLAcc/\ByThreeBaseLUnder/\ByThreeBaseLOver \\
+\hline
+\end{tabular}
+\label{tab:layers}
+\end{center}
+\end{table}
+
+Table~\ref{tab:layers} locates these errors. On the \ByTwoN{} vignettes concluded by Layer~2, the rules over-triaged only \ByTwoFullQOver{}, whereas the LLM alone over-triaged \ByTwoBaseQOver{} (Qwen2.5) and \ByTwoBaseLOver{} (Llama-3.1). However, the rules under-triaged \ByTwoFullQUnder{} of these vignettes, compared with \ByTwoBaseQUnder{} and \ByTwoBaseLUnder{} for the LLMs. On the vignettes left to the LLM, the engine and the LLM alone performed similarly.
+
+\subsection{Safety Analysis of Under-Triage}
+
+All but one under-triaged vignette of the full engine were one level below the reference. Most came from confident Layer-2 rules whose thresholds were less urgent than the consensus: fever for five days or more, a temperature of 40\,\textdegree C, diarrhoea with dehydration, an elderly patient with fever and fast breathing, and headache in late pregnancy were all rated \textsc{Yellow} instead of \textsc{Red}. In two further cases a feature was missing: a non-blanching rash and a rigid abdomen. Because a confident rule is final, the LLM never saw these cases. Conversely, Qwen2.5 alone missed a febrile two-month-old infant, which the fever rule catches, and a Hinglish description of radiating chest pain.
+
+\subsection{Escalation-Only Rules}\label{sec:esc}
+
+These results suggest that Layer~2 should only \emph{raise} a level, never conclude. We tested this post hoc on the stored L1+L3 runs, with no new model calls: each LLM answer was raised to the level of a confident Layer-2 rule whenever that rule was more urgent. This variant gave the lowest under-triage observed, \EscQUnder\% (95\% CI \EscQUnderLo--\EscQUnderHi) with Qwen2.5 and \EscLUnder\% with Llama-3.1. Relative to the LLM alone, it corrected \EscUnderFixedQ{} and \EscUnderFixedL{} under-triaged cases and introduced none ($p=\EscUnderPQ$ and $\EscUnderPL$). The cost is higher over-triage (\EscQOver\%). Because the variant was designed after inspecting the results, it requires confirmation.
+
+\subsection{Consistency and Efficiency}
+
+Layers 1 and 2 decided \FullQLayerOne\% and \FullQLayerTwo\% of cases without any LLM call. As a result, the full engine gave identical levels across runs for \FullQCons\% of vignettes, compared with \LlmOnlyQCons\% for Qwen2.5 alone. It also halved LLM calls (\LlmOnlyQCalls{} to \FullQCalls) and cut the mean time per case from \LlmOnlyQLat\,s to \FullQLat\,s on a 6\,GB laptop GPU. Invalid LLM output triggered the \textsc{Yellow} fallback in only \FullQLayerFb\% of runs. These properties do not depend on the reference labels.
+
+\subsection{Disease-Risk Screening Performance}
+
+\begin{table}[htbp]
+\caption{Held-out Performance of Disease-Risk Screening Models}
+\begin{center}
+\begin{tabular}{|l|l|c|c|c|c|}
+\hline
+\textbf{Disease} & \textbf{Model} & \textbf{n} & \textbf{AUC} & \textbf{Recall} & \textbf{Spec.} \\
+\hline
+Heart & Soft voting & 303 & 0.958 & 0.964 & 0.636 \\
+\hline
+Lung & HistGB & 276 & 0.966 & 0.896 & 1.000 \\
+\hline
+Kidney & Extra Trees & 399 & 1.000 & 1.000 & 1.000 \\
+\hline
+Diabetes & XGBoost & 18,652 & 0.823 & 0.906 & 0.555 \\
+\hline
+Liver & Soft voting & 7,246 & 0.744 & 0.897 & 0.390 \\
+\hline
+\end{tabular}
+\label{tab:table1}
+\end{center}
+\end{table}
+
+Thresholds keep recall near 0.9 and then maximize specificity, because a screening model should rarely miss a positive case (Table~\ref{tab:table1}, Fig.~\ref{fig:roc_recall}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Screenshot 2026-09-22 221051.png}
+    \caption{Held-out ROC-AUC and recall of the five disease-risk screening models.}
+    \label{fig:roc_recall}
+\end{figure} Recall ranged from 0.896 to 1.000. The lower specificity of the diabetes and liver models (0.555 and 0.390) is the expected cost of a recall-first policy. The perfect kidney result reflects the strongly separable UCI dataset rather than clinical superiority, and the small heart, lung and kidney datasets give wide uncertainty.
+
+\subsection{End-to-End System Evaluation}
+
+The triage result drives the next step of the workflow (Fig.~\ref{fig:workflow}). \textsc{Red} shows emergency guidance only, while other levels lead to doctor search and video consultation. Prescriptions then enter the pharmacy queue, where stock is validated and the sale is recorded. The triage safety properties (every red-flag rule, the no-downgrade floor, the question limit and the fallback) and the workflow endpoints are covered by automated tests.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{ChatGPT Image Sep 22, 2026, 10_15_55 PM.png}
+    \caption{End-to-end healthcare workflow implemented in Medone.}
+    \label{fig:workflow}
+\end{figure}
+
+\subsection{Discussion and Limitations}
+
+The layers change the type of triage error more than the overall agreement:
+\begin{itemize}
+\item Red-flag rules lower under-triage.
+\item Rule-based reasoning lowers over-triage and makes the output consistent and cheaper.
+\item The LLM is essential for emergencies described without keywords.
+\end{itemize}
+Used alone, an LLM is safe mainly because it is risk-averse, and it would overload clinics by almost never recommending self-care. Rules that conclude on their own turn every missing feature or lenient threshold into an unrecoverable under-triage, while escalation-only rules avoided this.
+
+This study has several limitations. The reference labels are a consensus of two authors without clinical training, and they lean towards urgency. Absolute error rates therefore depend on the reference, although the comparisons are paired on identical labels. The vignette set is small and mostly in English, written vignettes are not real conversations, and only 7--8B models were tested.
+
+\section{Conclusion and Future Work}
+
+This paper presented Medone, an integrated platform that combines explainable three-layer triage with telemedicine, prescription management and pharmacy fulfilment. In a vignette evaluation, the triage layers changed the type of error rather than the overall agreement:
+\begin{itemize}
+\item Red-flag rules lowered under-triage.
+\item Rule-based reasoning improved consistency and halved LLM usage.
+\item Escalation-only rules gave the lowest under-triage.
+\end{itemize}
+Future work will confirm the escalation-only design prospectively, add negation handling and regional-language phrases to the red-flag rules, validate the labels with clinicians, and evaluate the imaging slot and screening models on external data.
+
+\section*{Acknowledgment}
+AI tools were used to assist with software development, drafting of the evaluation vignettes and language editing. All reference labels were assigned by the authors, who reviewed and take full responsibility for the content of this paper.
+
+\begin{thebibliography}{00}
+
+\bibitem{ref1} J. Ca\'lem, C. Moreira, and J. A. P. Jorge, ``Intelligent systems in healthcare: A systematic survey of explainable user interfaces,'' \textit{Computers in Biology and Medicine}, vol. 180, Art. no. 108908, 2024.
+
+\bibitem{ref4} N. Freyer, D. Gro\ss, and M. Lipprandt, ``The ethical requirement of explainability for AI-DSS in healthcare: A systematic review of reasons,'' \textit{BMC Medical Ethics}, vol. 25, Art. no. 104, 2024.
+
+\bibitem{ref7} I. D. Mienye, G. Obaido, N. Jere, E. Mienye, K. Aruleba, I. D. Emmanuel, and B. Ogbuokiri, ``A survey of explainable artificial intelligence in healthcare: Concepts, applications, and challenges,'' \textit{Informatics in Medicine Unlocked}, vol. 51, Art. no. 101587, 2024.
+
+\bibitem{ref8} E. Nasarian, R. Alizadehsani, U. R. Acharya, and K.-L. Tsui, ``Designing interpretable ML system to enhance trust in healthcare: A systematic review to proposed responsible clinician-AI-collaboration framework,'' \textit{Information Fusion}, vol. 108, Art. no. 102412, 2024.
+
+\bibitem{ref2} S. Delourme, A. Redjdal, J. Bouaud, and B. Seroussi, ``Measured performance and healthcare professional perception of large language models used as clinical decision support systems: A scoping review,'' \textit{Studies in Health Technology and Informatics}, 2024.
+
+\bibitem{ref9} M. Omar, G. N. Nadkarni, E. Klang, and B. S. Glicksberg, ``Large language models in medicine: A review of current clinical trials across healthcare applications,'' \textit{PLOS Digital Health}, vol. 3, no. 11, Art. no. e0000662, 2024.
+
+\bibitem{ref12} D. Wang and S. Zhang, ``Large language models in medical and healthcare fields: Applications, advances, and challenges,'' \textit{Artificial Intelligence Review}, vol. 57, Art. no. 299, 2024.
+
+\bibitem{ref11} T. Savage, A. Nayak, R. Gallo, E. Rangan, and J. H. Chen, ``Diagnostic reasoning prompts reveal the potential for large language model interpretability in medicine,'' \textit{npj Digital Medicine}, vol. 7, Art. no. 20, 2024.
+
+\bibitem{ref3} H. Eguia, C. L. S\'anchez-Bocanegra, F. Vinciarelli, F. Alvarez-Lopez, and F. Saig\'i-Rubi\'o, ``Clinical decision support and natural language processing in medicine: Systematic literature review,'' \textit{Journal of Medical Internet Research}, vol. 26, Art. no. e55315, 2024.
+
+\bibitem{ref10} K. Ouanes and N. Farhah, ``Effectiveness of artificial intelligence (AI) in clinical decision support systems and care delivery,'' \textit{Journal of Medical Systems}, vol. 48, Art. no. 74, 2024.
+
+\bibitem{ref5} R. Kaczmarczyk, T. I. Wilhelm, R. Martin, and J. Roos, ``Evaluating multimodal AI in medical diagnostics,'' \textit{npj Digital Medicine}, vol. 7, Art. no. 205, 2024.
+
+\bibitem{ref6} X. Liu, R. Lai, C. Wu, C. Yan, Z. Gan, Y. Yang, X. Zeng, J. Liu, L. Liao, Y. Lin, H. Jing, and W. Zhang, ``Assessing the utility of artificial intelligence throughout the triage outpatients: A prospective randomized controlled clinical study,'' \textit{Frontiers in Public Health}, vol. 12, Art. no. 1391906, 2024.
+
+\bibitem{ref18} H. L. Semigran, J. A. Linder, C. Gidengil, and A. Mehrotra, ``Evaluation of symptom checkers for self diagnosis and triage: Audit study,'' \textit{BMJ}, vol. 351, Art. no. h3480, 2015.
+
+\bibitem{ref19} M. G. Hill, M. Sim, and B. Mills, ``The quality of diagnosis and triage advice provided by free online symptom checkers and apps in Australia,'' \textit{Medical Journal of Australia}, vol. 212, no. 11, pp. 514--519, 2020.
+
+\bibitem{ref13} Qwen Team, ``Qwen2.5 technical report,'' arXiv:2412.15115, 2024.
+
+\bibitem{ref14} A. Grattafiori \textit{et al.}, ``The Llama 3 herd of models,'' arXiv:2407.21783, 2024.
+
+\bibitem{ref15} J. Cohen, ``Weighted kappa: Nominal scale agreement provision for scaled disagreement or partial credit,'' \textit{Psychological Bulletin}, vol. 70, no. 4, pp. 213--220, 1968.
+
+\bibitem{ref16} E. B. Wilson, ``Probable inference, the law of succession, and statistical inference,'' \textit{Journal of the American Statistical Association}, vol. 22, no. 158, pp. 209--212, 1927.
+
+\bibitem{ref17} Q. McNemar, ``Note on the sampling error of the difference between correlated proportions or percentages,'' \textit{Psychometrika}, vol. 12, no. 2, pp. 153--157, 1947.
+
+\end{thebibliography}
+
+\end{document}

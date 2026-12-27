@@ -1,0 +1,313 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{A Multimodal Explainable AI Platform for Intelligent Patient Triage and Clinical Decision Support}
+\author{
+\IEEEauthorblockN{\textbf{Hemavathi Selvam}}
+\IEEEauthorblockA{\textit{Assistant Professor} \\
+\textit{Dept. of Computer Science and Engineering}\\
+\textit{Sathyabama Institute of} \\
+\textit{Science and Technology}\\
+Chennai, India\\
+hemavathi.s.cse@sathyabama.ac.in}
+\and
+\IEEEauthorblockN{\textbf{Vikram Balaji R}}
+\IEEEauthorblockA{\textit{BE-CSE-AI} \\
+\textit{Sathyabama Institute of} \\
+\textit{Science and Technology}\\
+Chennai, India \\
+vikrambalaji215@gmail.com}
+\and
+\IEEEauthorblockN{\textbf{Vigneshwaran K}}
+\IEEEauthorblockA{\textit{BE-CSE-AI} \\
+\textit{Sathyabama Institute of} \\
+\textit{Science and Technology}\\
+Chennai, India \\
+vigneshwarankannan001@gmail.com}
+}
+\IEEEpubid{\makebox[\columnwidth]{979-8-3315-7088-0/26/\$31.00~\copyright2026 IEEE \hfill}\hspace{\columnsep}\makebox[\columnwidth]{ }}
+\maketitle
+\IEEEpubidadjcol
+
+\begin{abstract}
+While there are opportunities to access the right healthcare at the right time, many people still need to do a lot of work to access the necessary care during early stages of illness, using generic Internet searches or incomplete, non-coordinated digital healthcare services. This may result in unnecessary anxiety, postponement of treatment, and the wrong professional looking after them. Most patients use several different platforms during their healthcare journey, with most existing healthcare applications being isolated services like symptom checks, appointment bookings, teleconsultation or pharmacy services. This research aims to develop a platform for the healthcare industry that incorporates intelligent symptom assessment, patient triage, clinical decision support, telemedicine, diagnostic support, and a pharmacy service into a single conversational interface. The system can capture the user's symptoms using voice or text and then conduct an interactive evaluation with follow-up questions which have a context-aware nature. The three-layer system includes an emergency red flag detection system, a rule-based clinical reasoning system and an AI system for decision support, which categorize the patient's condition and suggest medical interventions. It also allows users to book video appointments with the appropriate healthcare provider, provides an interface for AI-assisted X-ray screening (the imaging model is planned as future work), and checks if a patient can find their medication at a local pharmacy with prescription information. The proposed platform will integrate these services into a single application to enhance healthcare accessibility, facilitate timely navigation through the healthcare system, and deliver patient-centric, transparent and AI-driven decision support.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Explainable Artificial Intelligence, Patient Triage, Clinical Decision Support, Telemedicine, Intelligent Healthcare Platform.
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+The healthcare sector is being revolutionized by Artificial Intelligence (AI), which is providing intelligent decision support, automating diagnosis, and creating personalized patient services. But patients continue to have trouble in getting a grip on severity of symptoms and access to healthcare. Without clinical information available, people turn to general Internet searches that may give them too much or out-of-context information. This can cause anxiety in the patient, avoidance of health services, or sometimes the use of emergency services.
+
+The digital health environment today is also very disjointed. The typical services provided with separate apps and platforms are symptom assessment, appointment scheduling, telemedicine, medical imaging, and pharmacy services. This means that at times, patients may have to cross several systems while on their healthcare journey. Furthermore, there is little communication of the basis of the outputs from many AI-based symptom assessment systems. This opacity can hinder users' comprehension of and trust in AI-aided healthcare decision-making.
+
+To overcome these issues, this paper presents an integrated healthcare platform called Medone, which combines patient assessment, triage, clinical decision support, professional consultation, diagnostic assistance and pharmacy services into a seamless flow of applications powered by explainable AI. The platform is conversational and allows patients to input their symptoms via text or voice. The collected information is processed by a three-layer triage architecture and additional information is obtained through context-aware questioning. The platform then enables expert consultation and pharmacy assistance based on prescriptions, and provides an interface for AI-assisted X-ray screening whose imaging model is planned as future work.
+
+The proposed triage architecture aims to integrate emergency red-flag detection, clinical reasoning based on rules, and AI support for the decision-making process. Emergency conditions are prioritized before applying additional reasoning, while deterministic rules provide a traceable intermediate decision layer. The cases that still need additional contextual analysis are forwarded to the AI decision support feature. The AI output is designed to supplement, not supplant, qualified healthcare providers, keeping a human-in-the-loop throughout the clinical workflow.
+
+The primary contributions of this work are:
+
+\begin{itemize}
+\item An integrated healthcare platform combining conversational symptom assessment, three-layer patient triage, clinical decision support, telemedicine, diagnostic assistance, and pharmacy services.
+\item A human-supervised triage architecture combining emergency red-flag detection, rule-based clinical reasoning, and AI-assisted decision support to provide a structured and explainable healthcare pathway.
+\item An end-to-end healthcare workflow connecting patient assessment with professional consultation, diagnostic assistance, prescription management, and medication fulfillment.
+\end{itemize}
+
+\section{Literature Survey}
+
+Ca\'lem et al. \cite{ref1} examined the use of XAI in intelligent healthcare systems, focusing on the form of explanation provision to healthcare professionals. They conducted a systematic survey of 42 explainable healthcare interfaces and abstracted several patterns of interactions in communicating AI-generated information. The study pointed out that explainability is not just about the underlying machine learning model but also about the mode of output presentation via the user interface. The importance of interactive and transparent explanations for enhancing clinician understanding and trust was highlighted. The study did not, however, address the integration of explanations into a broader patient-care workflow, but concentrated on how to design an interface so that it is understandable.
+
+Delourme et al. \cite{ref2} performed a scoping review on the performance of large language models (LLMs) assessed for their use as clinical decision support systems and compared the findings with the perception of healthcare professionals. The study, in particular, focused on the growing utilization of systems like ChatGPT for diagnosis and therapeutic decision-making. Their analysis showed that LLM-based clinical decision support perceived usefulness is not always directly proportional to model performance. The results highlight the need for careful consideration of both technical capabilities and the perspectives of healthcare professionals when implementing LLMs in clinical practice. However, the study mainly assesses the LLM as a decision-making tool rather than as a part of a comprehensive patient-facing healthcare platform.
+
+Eguia et al. \cite{ref3} did a systematic review of literature on the use of natural language processing (NLP) in clinical decision support. The review focused on the application of NLP techniques to extract, organize, and analyze clinical data from various sources such as EHRs and clinical text. The authors determined that NLP can be used as a clinical decision support tool that can convert unstructured medical information to information that is useful to the clinical field. They also pointed to the importance of using automated AI tools alongside clinical expertise, rather than AI as a decision-maker and substituting human doctors. However, most of the reviewed systems focused on tasks of information-processing or decision-support rather than on linking patient interaction, triage, consultation, and fulfillment of healthcare services. Medone follows this trend by applying conversational interaction to convert patient-reported symptoms into structured data for further triage and clinical decision support.
+
+In a study of explainability in artificial intelligence-based decision support systems in healthcare, Freyer et al. \cite{ref4} have discussed the ethical need for explainability. In their systematic review they looked at arguments for providing intrinsically interpretable or post-hoc explainable outputs for AI-DSS. The study revealed that there was no consensus in the literature in terms of the degree of explainability needed and that the degree of explanation needed may vary depending on the clinical context. Explainability, transparency, human oversight, and responsible deployment of medical AI are reinforced by the authors as the connection between them. These results suggest that the explainability property should not be considered a standalone model attribute.
+
+Kaczmarczyk et al. \cite{ref5} considered the possibilities and limitations of using multi-modal artificial intelligence for medical diagnosis. The study analyzed how well multimodal AI systems perform on medical image-based diagnostic questions, and how their performance relates to that of collective human decision making. The results showed that in some medical diagnostic tasks, the performance of the modern multimodal models is comparable to that of collective intelligence from humans, but in other cases, the performance of human collective intelligence is better. The study thus demonstrates both the capabilities of using visual and language reasoning together, and the need for retaining the human clinical supervision. The evaluation, however, was limited to diagnostic question answering and not incorporated in an end-to-end healthcare workflow that involves multimodal reasoning. A multimodal approach is used in Medone, where AI assistance with diagnostics is just one element within a comprehensive patient evaluation and professional consultation process.
+
+Liu et al. \cite{ref6} examined the application of AI in the outpatient triage of patients. Their research assessed the responses generated by ChatGPT to the informed questions asked by patients in an outpatient setting, against the responses of physicians, and also compared AI-assisted triage with human triage for patient cases. These findings revealed that for the cases analyzed, the ChatGPT-assisted and manual triage results were well aligned, suggesting the potential of conversational AI for assisting patients in navigating to the right medical department. The study focused, however, on the ability of a conversational model to provide triage (not to mention follow-up consultation, diagnostic support and filling of prescriptions). Medone takes this a step further and considers the triage as a stepping stone in a seamless healthcare process.
+
+Mienye et al. \cite{ref7} provided a survey of explainable artificial intelligence in healthcare, which included explainability techniques, applications, challenges and responsibilities of AI. The study highlighted the importance of balancing interpretability and predictive performance in clinical settings with the deployment of AI systems. It also reviewed the challenges of bias, fairness, transparency, regulatory considerations, and embedding an explainable AI in healthcare workflows. The findings of the survey prove the significance of the explainability factor when it comes to both understanding the model predictions as well as to building trustworthy and responsible healthcare systems that are assisted by AI. This is a survey study, however, and does not offer a full implementation of explainable AI, patient triage, clinical consultation, and fulfillment of healthcare services. Medone applies these principles in an integrated, patient-centered platform.
+
+To boost trust in healthcare systems, Nasarian et al. \cite{ref8} explored interpretable machine learning and explainable AI methods. They undertook a systematic review of the concepts of interpretability used throughout the pre-processing, model development, and post-processing phases, and recommended a responsible clinician--AI collaboration framework. The study highlighted the need for the outputs of a clinical AI system to be understandable and reliable to enable communication between AI systems and healthcare professionals. It also pointed to the need for systematic quality assessment in assessing explainability in medical use cases. The suggested framework focuses on responsible and explainable AI design, however, and not a seamless journey of the patient from symptom acquisition to professional consultation. This clinician--AI collaboration approach is also built into Medone by maintaining AI-generated assessments in a clinician-supervised clinical pathway.
+
+Omar et al. \cite{ref9} conducted a study on the existing research on clinical trials involving healthcare applications of large language models. They found applications in patient care, data management in healthcare, clinical decision support, and research support. The review revealed that LLMs are being tested across a range of healthcare-related tasks, such as clinical documentation, patient interaction, medical decision-making, and highlighted concerns about the accuracy of predictions and the immaturity of the clinical evidence. The authors noted the importance of systematic clinical assessment of LLM-based healthcare applications as they continue to evolve. However, it is not a single digital health workflow but rather clinical trials and single applications are the focus of the review. To solve this integration challenge, Medone integrates conversational AI with triage, expert consult, diagnostics and pharmacy fulfillment.
+
+Ouanes and Farhah \cite{ref10} summarized the impact of the clinical decision support system in healthcare based on artificial intelligence and its effectiveness in clinical practice and patient care. They reviewed the research on early detection and diagnosis, better clinical decisions, medication errors and healthcare professionals' perspectives. The results show that the use of AI-enabled CDSS could offer patient-specific data and evidence-based recommendations that could assist in clinical decision-making and enhancing healthcare provision. The authors also noted ongoing challenges regarding privacy, data security and equity in healthcare. The evaluated systems are a good representation of individual clinical decision support applications instead of a platform-based solution for the patient. Medone combines decision support with a workflow that is assisted by AI and retains human clinical oversight and control.
+
+Savage et al. \cite{ref11} explored the possibility of using prompts to enhance the interpretability of the large language model results in medicine. The authors created prompting strategies to elicit clinically-relevant reasoning processes from language models in generating diagnoses. They found that structured reasoning prompts can give supplemental information to help assess the plausibility of AI-generated conclusions without sacrificing their usefulness in the tasks they were being evaluated on. The study proposes that structured reasoning can help tackle some of the black-box aspects of the LLM-based medical systems. The work however recognizes the importance of prompt-based diagnostic reasoning but doesn't deploy the reasoning process as a part of the comprehensive triage and healthcare-delivery system. Medone takes it one step further by integrating AI-informed reasoning, deterministic triage rules and expert advice.
+
+Wang and Zhang \cite{ref12} gave a thorough survey on large language models applications in the medical and healthcare field. They considered applications in medical question answering, dialogue summarization, electronic health records, medical reasoning, medical education, medical imaging, clinical decision support, and others in healthcare. Additionally, the authors recognized critical issues such as data security, inaccurate information, fairness and bias, transparency, copyright and accountability. The results show the potential of the LLM on a global scale and highlight the need for proper precautions and testing when using them in a healthcare setting.
+
+The reviewed studies show significant advancement in each of the following areas: explainable AI, natural language processing, multi-modal diagnosis, conversational triage, large language models and clinical decision support. AI has been demonstrated to enhance clinical reasoning, patient interactions, diagnostics, and healthcare decision-making, showcasing its promise in these areas. Most of the studies, however, are about individual competencies or individual clinical tasks, but not about linking between these and the patient-oriented healthcare pathway. Specifically, there is less attention given to the integration of symptom acquisition, in-context assessment, emergency triage, explainable decision support, professional consultation, diagnostic support and pharmacy fulfillment in a single platform.
+
+\section{Proposed System and Methodology}
+
+Medone's development is based on a simple idea: to create a healthcare platform that seamlessly aggregates symptom assessment, patient triage, clinical decision support, professional consultation, diagnostic assistance, and pharmacy services, all within a unified workflow, with the patient at the center. The proposed methodology is human-in-the-loop, where the use of artificial intelligence would support the preliminary assessment and decision support, with a conclusive diagnosis and treatment being reserved for qualified healthcare professionals.
+
+\subsection{System Overview and Patient Assessment}
+
+A conversational interface serves as the top layer used in communicating with the patient. Patients input their symptoms in voice or text, then follow-up questions are used to gather more information needed for assessment, based on the context of the symptom. The data gathered is then transformed into a structured representation that includes all reported symptoms, related information, severity-related information, and context.
+
+\subsection{Three-Layer Patient Triage}
+
+The proposed triage engine combines emergency red-flag detection, rule-based clinical reasoning, and AI-assisted decision support. This layered architecture provides a controlled decision pathway and ensures that potentially critical conditions are considered before applying more complex reasoning. The first layer performs emergency red-flag detection. Critical symptoms are identified before normal clinical reasoning is applied. When an emergency condition is suspected, the system prioritizes urgent professional medical attention rather than generating an independent diagnosis. The triage process follows the sequence:
+
+\begin{center}
+Assessment $\rightarrow$ Emergency Check $\rightarrow$ Rule-Based Reasoning $\rightarrow$ AI Decision Support
+\end{center}
+
+The second layer applies deterministic clinical rules to the structured assessment, if a red flag is not detected. The resulting triage recommendation is deterministic, so that the recommendation can be traced back to specific symptom conditions.
+
+The third layer offers clinical decision support with AI assistance for cases that demand more contextual reasoning. The AI reads the structured patient data and the conversation that occurs and gives an assessment and suggested next action. The AI output is used as decision support and not as a standalone clinical diagnosis.
+
+\subsection{Explainable Clinical Decision Support}
+
+Explainability is integrated by providing a relationship between the information that has been reported by the patient, the triage outcome, and the recommended path for the healthcare action. The system does not merely explain why a person is being recommended to go to the next step in the healthcare pathway, rather it provides an understandable basis for the assessment of urgency and the subsequent healthcare pathway.
+
+Complementary evidence for the resulting recommendation is achieved by using deterministic rules and reasoning with AI. This enables healthcare professionals to review and helps to strengthen the human-in-the-loop design of the platform.
+
+\subsection{Healthcare Service Integration}
+
+After triage and decision support, the platform will direct the patient to an appropriate healthcare professional and facilitate telemedicine consultation. This step is the transformation from the initial AI-driven evaluation to healthcare professional delivery.
+
+The workflow then incorporates diagnostic and pharmaceutical services. The information obtained from the AI-powered analysis of chest X-rays could support the clinical evaluation, and the prescription information could be employed to check whether the medicines are available in the nearest pharmacies. Therefore, the proposed pathway goes further than assessing symptoms and provides consultation and subsequent healthcare delivery.
+
+The complete patient journey is represented as:
+
+\begin{center}
+Symptoms $\rightarrow$ Assessment $\rightarrow$ Triage $\rightarrow$ Decision Support $\rightarrow$ Consultation
+\end{center}
+
+The proposed architecture is related to the preliminary patient assessment and professional consultation and to the subsequent healthcare services, thus overcoming the integration gap pointed out in the literature survey.
+
+\section{Implementation}
+
+The implementation of Medone was done in three tiers: a front-end using React/TypeScript, a back-end using Django REST Framework, and a database using PostgreSQL. Sensitive operations (such as authorization, access to the AI provider, clinical records and video-token generation) are performed server-side.
+
+\subsection{Application and Security Architecture}
+
+The frontend offers role-specific workflows for patients, doctors, pharmacies and administrators. Clerk handles authentication, and Django stores the application roles and the provider's verification status. JWTs are verified in the backend, and permission classes and queryset-level restrictions limit access. Provider accounts remain pending until an administrator verifies them.
+
+\subsection{AI and Clinical Services}
+
+The conversational assistant runs server-side on Groq, with Google Gemini as a fallback. Doctor search, location requests and video call initiation are handled via structured tool calls. Five disease-risk screening classifiers cover diabetes, liver steatosis, heart disease, chronic kidney disease and lung cancer. Duplicate removal, cross-validation-based preprocessing, probability calibration and a recall-constrained threshold policy are applied to reduce leakage and support screening-oriented evaluation.
+
+\subsection{Telemedicine, Pharmacy and Deployment}
+
+Agora provides live video communication between doctors and patients; tokens are generated by the server, and the call state is auditable. A closed workflow from consultation to fulfillment links clinical records, prescriptions, pharmacy queues and inventory. The interface is available in 13 Indian languages and offers graceful fallbacks for external services. The implementation comprises 12,440 frontend lines, 6,755 backend lines, 55 React components, seven Django applications and 77 automated backend tests.
+
+\begin{table*}[!t]
+\caption{Triage Performance on 106 Vignettes (\%, Modal Level Over 3 Runs)}
+\begin{center}
+\begin{tabular}{|l|l|c|c|c|c|c|c|c|}
+\hline
+\textbf{LLM} & \textbf{Configuration} & \textbf{Agreement} & \textbf{Under-triage} & \textbf{Over-triage} & \textbf{\textsc{Red} sens.} & \textbf{$\kappa_w$} & \textbf{Consistency} & \textbf{LLM calls/case} \\
+\hline
+-- & Rules only (L1+L2) & 46.2 & 25.5 & 28.3 & 40.5 & 0.40 & 100.0 & 0.00 \\
+\hline
+Qwen2.5-7B & LLM only & 54.7 & 7.5 & 37.7 & 81.1 & 0.76 & 85.8 & 1.00 \\
+ & L1+L3 & 53.8 & 5.7 & 40.6 & 83.8 & 0.68 & 92.5 & 0.88 \\
+ & L2+L3 & 58.5 & 15.1 & 26.4 & 73.0 & 0.74 & 98.1 & 0.59 \\
+ & Full (L1+L2+L3) & 55.7 & 14.2 & 30.2 & 75.7 & 0.69 & 97.2 & 0.51 \\
+ & L1+L3, L2 escalate-only$^{*}$ & 54.7 & \textbf{4.7} & 40.6 & 86.5 & 0.67 & 92.5 & 0.88 \\
+\hline
+Llama-3.1-8B & LLM only & 52.8 & 9.4 & 37.7 & 83.8 & 0.75 & 86.8 & 1.96 \\
+ & L1+L3 & 53.8 & 5.7 & 40.6 & 91.9 & 0.68 & 87.7 & 1.73 \\
+ & L2+L3 & 58.5 & 13.2 & 28.3 & 78.4 & 0.74 & 94.3 & 1.16 \\
+ & Full (L1+L2+L3) & 54.7 & 12.3 & 33.0 & 81.1 & 0.72 & 90.6 & 0.99 \\
+ & L1+L3, L2 escalate-only$^{*}$ & 53.8 & \textbf{5.7} & 40.6 & 91.9 & 0.68 & 87.7 & 1.73 \\
+\hline
+\multicolumn{9}{l}{$^{*}$Post-hoc variant computed from the stored L1+L3 runs (Section~\ref{sec:esc}).}
+\end{tabular}
+\label{tab:triage}
+\end{center}
+\end{table*}
+
+\section{Results and Discussion}
+
+The triage engine was evaluated on 106 synthetic patient-message vignettes, and the screening models on held-out data.
+
+\subsection{Triage Evaluation Setup}
+
+\begin{table}[!t]
+\caption{Vignettes by Deciding Layer in the Full Engine (Correct / Under / Over)}
+\begin{center}
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+ & & \multicolumn{2}{c|}{\textbf{Qwen2.5}} & \multicolumn{2}{c|}{\textbf{Llama-3.1}} \\
+\cline{3-6}
+\textbf{Layer} & \textbf{n} & \textbf{Full} & \textbf{LLM only} & \textbf{Full} & \textbf{LLM only} \\
+\hline
+L1 & 13 & 9/0/4 & 10/1/2 & 9/0/4 & 10/0/3 \\
+\hline
+L2 & 39 & 25/12/2 & 21/3/15 & 25/12/2 & 21/5/13 \\
+\hline
+L3 & 54 & 25/3/26 & 27/4/23 & 24/1/29 & 25/5/24 \\
+\hline
+\end{tabular}
+\label{tab:layers}
+\end{center}
+\end{table}
+
+\begin{table}[!t]
+\caption{Held-out Performance of Disease-Risk Screening Models}
+\begin{center}
+\begin{tabular}{|l|l|c|c|c|}
+\hline
+\textbf{Disease} & \textbf{Model} & \textbf{ROC-AUC} & \textbf{Recall} & \textbf{Specificity} \\
+\hline
+Heart & Soft-voting ensemble & 0.958 & 0.964 & 0.636 \\
+\hline
+Lung & HistGradientBoosting & 0.966 & 0.896 & 1.000 \\
+\hline
+Kidney & Extra Trees & 1.000 & 1.000 & 1.000 \\
+\hline
+Diabetes & XGBoost & 0.823 & 0.906 & 0.555 \\
+\hline
+Liver & Soft-voting ensemble & 0.744 & 0.897 & 0.390 \\
+\hline
+\end{tabular}
+\label{tab:table1}
+\end{center}
+\end{table}
+
+Layer~1 has eight red-flag rules. Layer~2 has rules for five complaints (fever, cough/cold, headache, abdominal pain, diarrhea/vomiting), and its confident conclusions are final. Layer~3 is an LLM restricted to \textsc{Blue} (self-care), \textsc{Green}, \textsc{Yellow} or \textsc{Red} (emergency). A level floor stops any layer from lowering an earlier level.
+
+A total of 106 synthetic vignettes were constructed in the form of patient messages. They include emergencies without red-flag keywords, four negation traps (e.g., ``no difficulty breathing''), complaints outside the five rule sets, and four Hinglish messages. Two authors labeled the vignettes blind, in shuffled order, and agreed each level by discussion (37 \textsc{Red}, 26 \textsc{Yellow}, 21 \textsc{Green}, 22 \textsc{Blue}). The engine was frozen before the vignettes were written.
+
+Five configurations were compared (Table~\ref{tab:triage}), with Qwen2.5-7B \cite{ref13} and Llama-3.1-8B \cite{ref14} as Layer~3, each run 3 times. The modal level was scored for agreement, under-triage (the primary safety metric), over-triage, \textsc{Red} sensitivity, weighted kappa \cite{ref15} and consistency, with Wilson intervals \cite{ref16} and McNemar tests \cite{ref17}.
+
+
+\begin{figure*}[htbp]
+    \centering
+    \includegraphics[width=0.58\textwidth]{fig_triage_ablation.png}
+    \caption{Exact agreement and under-triage of the five configurations for both LLMs (95\% Wilson intervals).}
+    \label{fig:ablation}
+\end{figure*}
+
+\subsection{Overall Triage Performance}
+
+Table~\ref{tab:triage} and Fig.~\ref{fig:ablation} summarize the results. Agreement did not differ significantly across the LLM-based configurations (53--59\%; full engine vs.\ Qwen2.5 alone $p=1.000$). The configurations differed mainly in the \emph{type} of error. Used alone, both LLMs were risk-averse: each over-triaged 37.7\% of vignettes and recommended self-care in only 4 and 5 cases, against 22 in the reference. Under-triage of the full engine did not differ significantly from the LLM alone (14.2\% vs.\ 7.5\%, $p=0.118$; Llama-3.1: $p=0.549$).
+
+\subsection{Contribution of Each Layer}
+
+\textit{Rules alone} were unsafe: they under-triaged 25.5\% of vignettes and recognized only 40.5\% of emergencies, because 28 of the 37 emergencies contain no red-flag phrase. \textit{Red-flag rules plus LLM} (L1+L3) had the numerically lowest under-triage with both models (5.7\% vs.\ 7.5\% and 9.4\% for the LLM alone), but the difference was not significant ($p=0.50$ and $0.13$). Their cost was that all four negation traps were labeled \textsc{Red}. \textit{Rule-based reasoning plus LLM} (L2+L3) gave the lowest over-triage (26.4\%) and the highest under-triage among the LLM configurations (15.1\%; $p\geq0.06$ vs.\ the LLM alone).
+
+Table~\ref{tab:layers} locates these errors. On the 39 vignettes decided by Layer~2, the rules over-triaged only 2 (Qwen2.5 alone: 15) but under-triaged 12, e.g., rating fever for five days or headache in late pregnancy \textsc{Yellow} instead of \textsc{Red}. Since a confident rule is final, the LLM never saw these cases. This finding depends on the reference labels (Section~\ref{sec:limits}).
+
+\subsection{Escalation-Only Rules}\label{sec:esc}
+
+We therefore tested, post hoc and without new model calls, a variant in which Layer~2 may only \emph{raise} the LLM's answer. It had the numerically lowest under-triage, 4.7\% with Qwen2.5 and 5.7\% with Llama-3.1, correcting 3 and 4 cases of the LLM alone and introducing none; the difference was not significant ($p=0.250$ and $0.125$). The cost was over-triage of 40.6\%. This analysis is exploratory and needs prospective confirmation.
+
+Layers 1 and 2 decided 12.3\% and 36.8\% of cases without an LLM call, so the full engine gave identical levels across runs for 97.2\% of vignettes (Qwen2.5 alone: 85.8\%) and halved LLM calls.
+
+\subsection{Disease-Risk Screening Performance}
+
+With recall-constrained thresholds, recall ranged from 0.896 to 1.000 (Table~\ref{tab:table1}); the perfect kidney result reflects the strongly separable UCI dataset, not clinical superiority.
+
+\subsection{Discussion and Limitations}\label{sec:limits}
+
+The consistency and cost gains, the unsafety of rules alone and the over-caution of LLMs alone hold regardless of the labels. Under-triage differences between LLM-based configurations were not significant and depend on the reference: under the draft labels written with the vignettes, the full engine and Qwen2.5 alone both under-triaged 2.8\%. The labels are a consensus of two authors without clinical training, the vignette set is small and mostly English, only 7--8B models were tested, and explanation quality was not evaluated with users.
+
+\section{Conclusion and Future Work}
+
+This paper introduced Medone, an integrated AI-based healthcare platform that integrates symptom assessment, three-layer patient triage, clinical decision support, telemedicine, diagnostic support, and pharmacy services. The proposed architecture combines emergency red-flag detection, deterministic clinical reasoning and AI-supported analysis, while keeping clinicians in control of the decision-making process.
+
+In the vignette evaluation, rule-based reasoning made the output more consistent and halved LLM calls without a significant change in agreement or under-triage, while red-flag and escalation-only rules gave numerically, but not significantly, lower under-triage. The disease-screening models achieved recalls of 0.896 to 1.000; these are dataset-level results, not clinical validation. The system-level implementation also showcases the possibility of integrating the AI-driven assessment, professional consultation, prescription management, and pharmacy fulfillment processes.
+
+Going forward, the work will be extended to external validation with larger and more diverse clinical datasets, clinically validated imaging and audio models, better multilingual clinical understanding, uncertainty estimation, and connection with verified healthcare networks.
+
+\begin{thebibliography}{00}
+
+\bibitem{ref1} J. Ca\'lem, C. Moreira, and J. A. P. Jorge, ``Intelligent systems in healthcare: A systematic survey of explainable user interfaces,'' \textit{Computers in Biology and Medicine}, vol. 180, Art. no. 108908, 2024.
+
+\bibitem{ref2} S. Delourme, A. Redjdal, J. Bouaud, and B. Seroussi, ``Measured performance and healthcare professional perception of large language models used as clinical decision support systems: A scoping review,'' \textit{Studies in Health Technology and Informatics}, 2024.
+
+\bibitem{ref3} H. Eguia, C. L. S\'anchez-Bocanegra, F. Vinciarelli, F. Alvarez-Lopez, and F. Saig\'i-Rubi\'o, ``Clinical decision support and natural language processing in medicine: Systematic literature review,'' \textit{Journal of Medical Internet Research}, vol. 26, Art. no. e55315, 2024.
+
+\bibitem{ref4} N. Freyer, D. Gro\ss, and M. Lipprandt, ``The ethical requirement of explainability for AI-DSS in healthcare: A systematic review of reasons,'' \textit{BMC Medical Ethics}, vol. 25, Art. no. 104, 2024.
+
+\bibitem{ref5} R. Kaczmarczyk, T. I. Wilhelm, R. Martin, and J. Roos, ``Evaluating multimodal AI in medical diagnostics,'' \textit{npj Digital Medicine}, vol. 7, Art. no. 205, 2024.
+
+\bibitem{ref6} X. Liu, R. Lai, C. Wu, C. Yan, Z. Gan, Y. Yang, X. Zeng, J. Liu, L. Liao, Y. Lin, H. Jing, and W. Zhang, ``Assessing the utility of artificial intelligence throughout the triage outpatients: A prospective randomized controlled clinical study,'' \textit{Frontiers in Public Health}, vol. 12, Art. no. 1391906, 2024.
+
+\bibitem{ref7} I. D. Mienye, G. Obaido, N. Jere, E. Mienye, K. Aruleba, I. D. Emmanuel, and B. Ogbuokiri, ``A survey of explainable artificial intelligence in healthcare: Concepts, applications, and challenges,'' \textit{Informatics in Medicine Unlocked}, vol. 51, Art. no. 101587, 2024.
+
+\bibitem{ref8} E. Nasarian, R. Alizadehsani, U. R. Acharya, and K.-L. Tsui, ``Designing interpretable ML system to enhance trust in healthcare: A systematic review to proposed responsible clinician-AI-collaboration framework,'' \textit{Information Fusion}, vol. 108, Art. no. 102412, 2024.
+
+\bibitem{ref9} M. Omar, G. N. Nadkarni, E. Klang, and B. S. Glicksberg, ``Large language models in medicine: A review of current clinical trials across healthcare applications,'' \textit{PLOS Digital Health}, vol. 3, no. 11, Art. no. e0000662, 2024.
+
+\bibitem{ref10} K. Ouanes and N. Farhah, ``Effectiveness of artificial intelligence (AI) in clinical decision support systems and care delivery,'' \textit{Journal of Medical Systems}, vol. 48, Art. no. 74, 2024.
+
+\bibitem{ref11} T. Savage, A. Nayak, R. Gallo, E. Rangan, and J. H. Chen, ``Diagnostic reasoning prompts reveal the potential for large language model interpretability in medicine,'' \textit{npj Digital Medicine}, vol. 7, Art. no. 20, 2024.
+
+\bibitem{ref12} D. Wang and S. Zhang, ``Large language models in medical and healthcare fields: Applications, advances, and challenges,'' \textit{Artificial Intelligence Review}, vol. 57, Art. no. 299, 2024.
+
+\bibitem{ref13} Qwen Team, ``Qwen2.5 technical report,'' arXiv:2412.15115, 2024.
+
+\bibitem{ref14} A. Grattafiori \textit{et al.}, ``The Llama 3 herd of models,'' arXiv:2407.21783, 2024.
+
+\bibitem{ref15} J. Cohen, ``Weighted kappa: Nominal scale agreement provision for scaled disagreement or partial credit,'' \textit{Psychological Bulletin}, vol. 70, no. 4, pp. 213--220, 1968.
+
+\bibitem{ref16} E. B. Wilson, ``Probable inference, the law of succession, and statistical inference,'' \textit{Journal of the American Statistical Association}, vol. 22, no. 158, pp. 209--212, 1927.
+
+\bibitem{ref17} Q. McNemar, ``Note on the sampling error of the difference between correlated proportions or percentages,'' \textit{Psychometrika}, vol. 12, no. 2, pp. 153--157, 1947.
+
+\end{thebibliography}
+
+\end{document}

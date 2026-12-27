@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend",
+      "runtimeExecutable": "D:/Downloads/ArogyaSethu-uptodate/ArogyaSethu-uptodate/backend/.venv/Scripts/python.exe",
+      "runtimeArgs": ["D:/Downloads/ArogyaSethu-uptodate/ArogyaSethu-uptodate/backend/manage.py", "runserver", "8000"],
+      "port": 8000
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "D:/Downloads/ArogyaSethu-uptodate/ArogyaSethu-uptodate/apps/web", "run", "dev"],
+      "port": 5173
+    }
+  ]
+}

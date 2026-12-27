@@ -1,0 +1,30 @@
+Response to Reviewers — ICIPCN 2027
+
+Dear Programme Committee,
+
+Thank you for the review of the manuscript "A Multimodal Explainable AI Platform for Intelligent Patient Triage and Clinical Decision Support". The manuscript has been revised to address every comment. To give the methodology the depth requested, the paper now concentrates on the triage engine, which is its core technical contribution, and the title has been updated to reflect this:
+
+"A Three-Layer Explainable Triage Engine Combining Red-Flag Rules, Clinical Decision Trees and a Constrained Large Language Model"
+
+Platform-level details that are not part of the triage method have been removed and are cited instead.
+
+Comment 1: Redraft the conclusion section into a single paragraph.
+Response: Section VI is now a single paragraph summarizing the method, the main findings and future work.
+
+Comment 2: The proposed methodology section lacks depth and detail; no architecture or block diagram is included.
+Response: Section III has been rewritten and expanded. It now includes:
+ - Fig. 1, a block diagram of the three-layer triage engine;
+ - the four-level urgency scale (Table I);
+ - the eight red-flag rules and how they are stored, validated and matched (III-C);
+ - feature extraction (age, temperature with unit conversion, duration, 26 symptom flags, negation handling) and the five decision trees with their confidence threshold (III-D, Table II);
+ - the constraints placed on the large language model: prompt rules, JSON output schema, validation, retry and fallback, and the limit on follow-up questions (III-E);
+ - a formal definition of the monotone level floor and the explanation trace (III-F, Eqs. 1-2);
+ - Algorithm 1, giving the complete triage procedure.
+The experimental setup (Section IV) now describes the vignettes, reference labels, models, configurations, metrics and statistical tests in detail, and a confusion-matrix figure (Fig. 3) has been added to the results.
+
+Comment 3: Minor English language editing is required throughout; avoid personal pronouns.
+Response: The manuscript has been edited for language throughout, and all personal pronouns have been removed; the text is written in the third person and passive voice.
+
+Sincerely,
+Vikram Balaji R, Vigneshwaran K, Hemavathi Selvam
+Sathyabama Institute of Science and Technology, Chennai, India

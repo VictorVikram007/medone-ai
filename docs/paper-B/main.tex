@@ -1,0 +1,310 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{url}
+
+\begin{document}
+
+\title{Beyond Model Choice: Operating Point, Calibration, Label Definition and Transportability in Screening-Oriented Disease-Risk Classifiers}
+
+\author{
+\IEEEauthorblockN{Hemavathi Selvam}
+\IEEEauthorblockA{\textit{Dept. of Computer Science and Engineering}\\
+\textit{Sathyabama Institute of Science and Technology}\\
+Chennai, India\\
+hemavathi.s.cse@sathyabama.ac.in}
+\and
+\IEEEauthorblockN{Vikram Balaji R}
+\IEEEauthorblockA{\textit{B.E. CSE (Artificial Intelligence)}\\
+\textit{Sathyabama Institute of Science and Technology}\\
+Chennai, India\\
+vikrambalaji215@gmail.com}
+\and
+\IEEEauthorblockN{Vigneshwaran K}
+\IEEEauthorblockA{\textit{B.E. CSE (Artificial Intelligence)}\\
+\textit{Sathyabama Institute of Science and Technology}\\
+Chennai, India\\
+vigneshwarankannan001@gmail.com}
+}
+
+\maketitle
+
+\begin{abstract}
+Machine-learning classifiers for diabetes, heart, liver, kidney and lung disease risk are routinely reported with high accuracy on public tabular datasets, yet such reports rarely examine the choices that decide how a model behaves when it is used to screen patients. We built five calibrated risk classifiers on public data (CDC NHANES, UCI and a public survey) for deployment in a telehealth screening service, and used them to measure, on a fixed held-out split with stratified bootstrap confidence intervals, the effect of six design factors. (i) \emph{Model family}: a tuned logistic regression was statistically indistinguishable from the best tuned ensemble on four of five tasks, and 0.008 AUC behind on the fifth. (ii) \emph{Operating point}: the default 0.5 threshold detected only 27.9\% of diabetes cases and 56.6\% of liver cases, whereas a recall-constrained threshold chosen on out-of-fold training predictions met its 90\% recall target on unseen data for every task, and max-$F_2$ degenerated to referring 86\% of the liver cohort. (iii) \emph{Calibration}: isotonic recalibration cut the diabetes expected calibration error from 0.202 to 0.008 with no change in AUC. (iv) \emph{Label definition}: self-reported and objectively measured diabetes labels produced almost identical AUC (0.822 vs.\ 0.819), showing that discrimination metrics cannot detect label validity. (v) \emph{Transportability}: a Cleveland-trained heart model (internal AUC 0.92--0.96) fell to 0.72--0.73 at two external hospitals, where specificity at the transported threshold dropped to 0.33--0.38. (vi) \emph{Leakage}: duplicating Cleveland rows to the size of a widely circulated 1,025-row variant inflated random-split AUC from 0.889 to 1.000. We conclude that for screening use these factors, not the choice of learning algorithm, dominate real-world behaviour, and we release the full reproducible pipeline.
+\end{abstract}
+
+\begin{IEEEkeywords}
+clinical risk prediction, screening, decision threshold, probability calibration, external validation, data leakage, label quality, NHANES
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Tabular disease-risk classifiers trained on public datasets such as UCI Cleveland heart disease, UCI chronic kidney disease (CKD), the Indian Liver Patient Dataset (ILPD) and BRFSS diabetes are among the most frequently published applications of machine learning in healthcare. Many such studies compare learning algorithms and report accuracy or AUC on a random split. When a model is intended for \emph{screening}---deciding who should be referred to a clinician---the algorithm is only one of several design decisions, and arguably not the most consequential. Equally important are the decision threshold at which a probability becomes a referral, whether the probability itself is trustworthy, what the training label actually measures, whether performance survives a change of population, and whether the evaluation is free of leakage.
+
+Methodological literature has raised each of these concerns separately: logistic regression often matches more complex learners on clinical tabular data~\cite{christodoulou2019}; calibration is called the ``Achilles heel'' of predictive analytics~\cite{vancalster2019}; external validation is required by the TRIPOD reporting guideline~\cite{collins2015}; and leakage underlies a reproducibility crisis in ML-based science~\cite{kapoor2023}. What is less common is a single, reproducible study that quantifies all of these factors side by side, on the same models, with the same split and with confidence intervals, so that their relative importance can be compared directly.
+
+We developed five risk classifiers as the screening component of a telehealth platform, and this paper reports the controlled experiments we ran on them. We address six research questions:
+\begin{itemize}
+\item \textbf{RQ1} Does a tuned ensemble outperform tuned logistic regression?
+\item \textbf{RQ2} How strongly does the threshold-selection rule change screening behaviour on unseen data?
+\item \textbf{RQ3} How much does post-hoc calibration change probability quality and ranking?
+\item \textbf{RQ4} Does the definition of the training label (self-reported or clinic-referral vs.\ objectively measured) show up in standard metrics?
+\item \textbf{RQ5} Does internal performance transport to other hospitals?
+\item \textbf{RQ6} How large is the effect of duplicate-row leakage?
+\end{itemize}
+
+Our contributions are: (1) a quantitative comparison of these six factors on five diseases with paired, stratified bootstrap intervals; (2) evidence that a recall-constrained threshold rule meets its screening target on held-out data where common alternatives fail; (3) a multi-site external validation of a Cleveland-trained heart model; and (4) an open, end-to-end reproducible pipeline that regenerates every number in this paper from public files.
+
+\section{Related Work}
+
+\textit{Algorithms.} A systematic review of 71 clinical prediction studies found no performance benefit of machine learning over logistic regression once comparisons were at low risk of bias~\cite{christodoulou2019}. Gradient boosting~\cite{chen2016} and random forests nevertheless dominate recent applied work.
+
+\textit{Thresholds and calibration.} Youden's index~\cite{youden1950} weighs sensitivity and specificity equally, which conflicts with screening, where a missed case costs more than a false alarm. Calibration can be restored post hoc with Platt scaling~\cite{platt1999} or isotonic regression~\cite{zadrozny2002}; boosted trees in particular produce distorted probabilities~\cite{niculescu2005}. Steyerberg and Vergouwe recommend reporting calibration alongside discrimination~\cite{steyerberg2014}.
+
+\textit{Validation and leakage.} The original Cleveland heart study already used Hungarian, Swiss and Long Beach cohorts for validation~\cite{detrano1989}, but most later machine-learning work on this dataset evaluates only on random internal splits. Kapoor and Narayanan catalogue leakage types, including duplicates across train and test, that inflate reported performance~\cite{kapoor2023}. Small-sample clinical models are additionally prone to optimism~\cite{riley2020}.
+
+\section{Materials and Methods}
+
+\subsection{Datasets}
+
+Table~\ref{tab:data} lists the five tasks. Diabetes and liver labels come from CDC NHANES~\cite{nhanes} and are \emph{objective}: diabetes is HbA1c $\geq$ 6.5\%, fasting plasma glucose $\geq$ 126~mg/dL, or current diabetes medication~\cite{ada2024}; hepatic steatosis is FibroScan controlled attenuation parameter $\geq$ 274~dB/m~\cite{eddowes2019}. Features are restricted to those a patient can supply in a screening form (diabetes: sex, age, BMI, hypertension, heart disease, smoking, high cholesterol, physical activity, self-rated health) or obtain from a routine liver panel. Heart (UCI \#45, Cleveland) and kidney (UCI \#336) use their published labels; the lung task uses a public symptom survey and is a questionnaire pre-screen only, not an imaging model.
+
+\begin{table}[t]
+\caption{Datasets after exact-duplicate removal}
+\label{tab:data}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Task & Rows & Test & Pos.\,\% & Label definition \\
+\midrule
+Diabetes & 18,652 & 3,731 & 19.6 & HbA1c/FPG/meds \\
+Liver & 7,246 & 1,450 & 42.7 & FibroScan CAP \\
+Heart & 303 & 61 & 45.9 & Angiographic stenosis \\
+Kidney & 399 & 80 & 62.7 & Clinical CKD label \\
+Lung & 276 & 56 & 86.2 & Self-reported survey \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Modelling pipeline}
+
+For each task we drop exact duplicate rows, then make one stratified 80/20 split (seed 42); the 20\% test split is used only for the final evaluation. Imputation (median) and scaling sit inside the model pipeline and are refit within each cross-validation fold. Six families are tuned by randomized search on the training split: logistic regression (LR), random forest, extra trees, histogram gradient boosting, XGBoost, and a soft-voting ensemble of the three best tuned families. Class imbalance is handled by class weighting rather than synthetic oversampling. The family with the highest out-of-fold ROC-AUC is selected and calibrated with \texttt{CalibratedClassifierCV}~\cite{pedregosa2011}: isotonic when the training split has at least 2,000 rows, sigmoid (Platt) otherwise.
+
+\subsection{Threshold policies}
+
+All thresholds are chosen on 5-fold out-of-fold \emph{calibrated} predictions from the training split, never on the test split. We compare: (a) the default 0.5; (b) Youden's $J$; (c) maximum $F_2$; (d) the minimum false-positive rate subject to recall $\geq$ 0.90 (the policy deployed in our system); and (e) the same with recall $\geq$ 0.95.
+
+\subsection{Experiments}
+
+\textbf{E1} compares the selected model with tuned LR on held-out AUC using a paired stratified bootstrap ($B$=2,000). \textbf{E2} scores each threshold policy on the test split. \textbf{E3} compares uncalibrated and calibrated probabilities by Brier score and expected calibration error (ECE, 10 equal-width bins). \textbf{E4} trains an identical pipeline (LR and fixed-hyperparameter XGBoost, recall-constrained threshold) on the same feature concepts with different label definitions: BRFSS 2015 self-reported diagnosis~\cite{brfss} versus NHANES biochemical diabetes, and ILPD clinic-referral ``liver patient''~\cite{ilpd} versus NHANES FibroScan steatosis. \textbf{E5} trains the heart model on all of Cleveland and applies it, with its Cleveland-derived threshold, to the Hungarian, Swiss and VA Long Beach cohorts~\cite{detrano1989}. \textbf{E6} resamples Cleveland with replacement to 1,025 rows---the size of a widely shared duplicated variant---and compares a random-forest AUC on naive random splits against deduplicated splits (10 seeds each). Confidence intervals are 95\% percentile intervals from stratified bootstrap resampling of the test set~\cite{efron1993}.
+
+\section{Results}
+
+\subsection{RQ1: Model family}
+
+Table~\ref{tab:e1} shows held-out AUC. On heart, liver, kidney and lung the difference between the selected model and LR has a 95\% interval spanning zero. Only on diabetes, the largest dataset, does XGBoost beat LR, by 0.008 AUC (95\% CI 0.002--0.014). Fig.~\ref{fig:roc} shows near-overlapping ROC curves.
+
+\begin{table}[t]
+\caption{Held-out ROC-AUC: selected model vs.\ logistic regression}
+\label{tab:e1}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{1.8pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Task & Selected & AUC [95\% CI] & LR AUC & $\Delta$ [95\% CI] \\
+\midrule
+Diabetes & XGBoost & .823 [.807,.838] & .815 & +.008 [+.002,+.014] \\
+Liver & Voting & .745 [.720,.769] & .742 & +.002 [$-$.003,+.008] \\
+Heart & Voting & .956 [.900,.994] & .959 & $-$.003 [$-$.028,+.023] \\
+Kidney & Extra trees & 1.000 & 1.000 & .000 \\
+Lung & Hist.\ GB & .966 [.911,1.00] & .977 & $-$.010 [$-$.042,+.016] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_roc.png}
+\caption{Held-out ROC curves of the selected model and tuned logistic regression (AUC in legend).}
+\label{fig:roc}
+\end{figure*}
+
+\subsection{RQ2: Threshold policy}
+
+Table~\ref{tab:e2} and Fig.~\ref{fig:thr} show that the threshold rule changes screening behaviour far more than the model family does. At 0.5 the diabetes model misses 527 of 731 test cases (recall 0.279), and the liver model misses 43\%. Youden's $J$ also falls short of 90\% recall on diabetes (0.809) and liver (0.742). Max-$F_2$ meets recall but collapses specificity when positives are common: on liver it refers 86\% of the cohort (specificity 0.217). The recall $\geq$ 0.90 rule, chosen only on training data, achieved held-out recall of 0.900 (diabetes), 0.907 (liver), 0.964 (heart), 1.000 (kidney) and 0.896 (lung), with every 95\% interval containing or exceeding 0.90. On diabetes and liver it gave the highest specificity of any policy that met the target. On heart the default 0.5 also reached 0.93 recall with higher specificity, but this follows from Cleveland's near-balanced prevalence and is not a property the 0.5 rule guarantees, as diabetes and liver show.
+
+\begin{table}[t]
+\caption{Held-out operating characteristics by threshold policy}
+\label{tab:e2}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llcccr@{}}
+\toprule
+Task & Policy & Recall & Spec. & Referred & FN \\
+\midrule
+\multirow{5}{*}{Diabetes} & 0.5 & .279 & .951 & 9.4\% & 527 \\
+ & Youden & .809 & .687 & 41.0\% & 140 \\
+ & max-$F_2$ & .912 & .549 & 54.1\% & 64 \\
+ & \textbf{R$\geq$.90} & \textbf{.900} & \textbf{.558} & 53.2\% & 73 \\
+ & R$\geq$.95 & .954 & .462 & 61.9\% & 34 \\
+\midrule
+\multirow{5}{*}{Liver} & 0.5 & .566 & .760 & 37.9\% & 269 \\
+ & Youden & .742 & .633 & 52.8\% & 160 \\
+ & max-$F_2$ & .965 & .217 & 86.1\% & 22 \\
+ & \textbf{R$\geq$.90} & \textbf{.907} & \textbf{.377} & 74.4\% & 58 \\
+ & R$\geq$.95 & .950 & .253 & 83.4\% & 31 \\
+\midrule
+\multirow{5}{*}{Heart} & 0.5 & .929 & .818 & 52.5\% & 2 \\
+ & Youden & .857 & .909 & 44.3\% & 4 \\
+ & max-$F_2$ & 1.000 & .394 & 78.7\% & 0 \\
+ & \textbf{R$\geq$.90} & \textbf{.964} & \textbf{.636} & 63.9\% & 1 \\
+ & R$\geq$.95 & 1.000 & .515 & 72.1\% & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_thresholds.png}
+\caption{Held-out recall and specificity under five threshold policies. Dotted line: 0.90 recall target.}
+\label{fig:thr}
+\end{figure*}
+
+\subsection{RQ3: Calibration}
+
+Recalibration improved the Brier score on all five tasks (Table~\ref{tab:e3}) while leaving AUC unchanged to within 0.002. The effect was largest for the class-weighted XGBoost diabetes model, whose raw scores systematically over-predicted risk (Fig.~\ref{fig:cal}); isotonic regression reduced ECE from 0.202 to 0.008.
+
+\begin{table}[t]
+\caption{Held-out probability quality before and after calibration}
+\label{tab:e3}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Task & Method & Brier raw & Brier cal. & ECE raw & ECE cal. \\
+\midrule
+Diabetes & Isotonic & .176 & .123 & .202 & .008 \\
+Liver & Isotonic & .206 & .202 & .061 & .025 \\
+Heart & Sigmoid & .103 & .093 & .163 & .128 \\
+Kidney & Sigmoid & .026 & .008 & .111 & .050 \\
+Lung & Sigmoid & .067 & .051 & .107 & .081 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_calibration.png}
+\caption{Reliability diagrams on the held-out split (quantile bins). Dotted diagonal: perfect calibration.}
+\label{fig:cal}
+\end{figure*}
+
+\subsection{RQ4: Label definition}
+
+Table~\ref{tab:e4} shows that self-reported (BRFSS) and biochemically defined (NHANES) diabetes labels yield nearly the same AUC (XGBoost 0.822 vs.\ 0.819) and the same specificity at 90\% recall (0.568 vs.\ 0.559). The labels nevertheless measure different things: a self-reported label counts only diagnosed diabetes, and in the United States roughly one in five adults with diabetes is undiagnosed~\cite{cdc2023}. A screening model trained on it learns to find people already known to the health system. For liver, the ILPD referral cohort even gives a \emph{higher} AUC than NHANES (LR 0.802 vs.\ 0.723), but its 71\% positive rate reflects a clinic population: at 90\% recall the ILPD model refers 85\% of patients with specificity 0.27. In both cases the standard metrics do not reveal which label is clinically valid for screening.
+
+\begin{table}[t]
+\caption{Same pipeline, different label definition (held-out)}
+\label{tab:e4}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrcccc@{}}
+\toprule
+Label source & $n$ & Pos.\,\% & AUC & PPV & Spec. & Ref. \\
+\midrule
+Diab.\ BRFSS self-rep. & 253,680 & 13.9 & .822 & .251 & .568 & 49.6\% \\
+Diab.\ NHANES lab & 18,652 & 19.6 & .819 & .329 & .559 & 52.8\% \\
+\midrule
+Liver ILPD clinic$^\dagger$ & 570 & 71.2 & .802 & .753 & .273 & 85.1\% \\
+Liver NHANES CAP & 7,247 & 42.7 & .716 & .517 & .386 & 72.8\% \\
+\bottomrule
+\end{tabular}\\[3pt]
+{\scriptsize XGBoost unless marked; $^\dagger$LR (better of the two for ILPD).\\PPV, specificity and referral rate at recall $\approx$ 0.90.}
+\end{table}
+
+\subsection{RQ5: External validation}
+
+Trained on all 303 Cleveland patients (out-of-fold AUC 0.915), the heart ensemble transported well to Hungary (AUC 0.900) but poorly to Switzerland (0.722) and VA Long Beach (0.732) (Table~\ref{tab:e5}). The recall target held at the transported threshold (0.89--0.93), but specificity fell to 0.38 and 0.33. Two causes are visible in the data: the external cohorts are far more often positive (93.5\% and 74.5\% vs.\ 45.9\%), and features that are near-diagnostic in Cleveland are largely missing elsewhere (\texttt{ca} is missing for 96--99\% of Hungarian and Swiss patients, and cholesterol for all Swiss patients), so the model falls back on imputed values. Logistic regression showed the same pattern (0.884, 0.701, 0.704).
+
+\begin{table}[t]
+\caption{Cleveland-trained heart model on external cohorts}
+\label{tab:e5}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lrrcccc@{}}
+\toprule
+Cohort & $n$ & Pos.\,\% & AUC [95\% CI] & Recall & Spec. & ECE \\
+\midrule
+Cleveland (OOF) & 303 & 45.9 & .915 & -- & -- & -- \\
+Hungary & 294 & 36.1 & .900 [.859,.938] & .887 & .734 & .072 \\
+Switzerland & 123 & 93.5 & .722 [.524,.900] & .913 & .375 & .340 \\
+VA Long Beach & 200 & 74.5 & .732 [.649,.809] & .926 & .333 & .185 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{RQ6: Duplicate-row leakage}
+
+When Cleveland was expanded to 1,025 rows by duplication and split at random, 92.2\% of test rows also appeared in the training set and a random forest reached AUC 1.000 $\pm$ 0.001 and accuracy 0.989. The same model on deduplicated splits achieved AUC 0.889 $\pm$ 0.037 and accuracy 0.820. The apparent gain of 11 AUC points comes entirely from memorising duplicated patients.
+
+\section{Discussion}
+
+Across the six factors, the learning algorithm had the smallest effect: at most 0.008 AUC, significant on one task only. Every other factor changed screening behaviour by an order of magnitude more. The threshold decided whether a diabetes screener found 28\% or 90\% of cases; calibration decided whether a displayed ``40\% risk'' meant 40\%; and leakage or a change of hospital moved AUC by 0.1--0.2. Some practical recommendations follow.
+\begin{enumerate}
+\item Set the threshold from the screening objective, on out-of-fold training predictions. A recall constraint was the only policy here that met its target on every task without degenerating when positives were common.
+\item Recalibrate before showing probabilities to patients or clinicians, and report Brier/ECE next to AUC.
+\item Treat the training label as part of the model specification. Equal AUC does not mean equal clinical meaning.
+\item Validate externally before deployment, and re-derive the threshold for each new population, because prevalence and missingness shift specificity even when recall holds.
+\item Deduplicate before splitting, and treat near-perfect scores (our kidney task) as a sign of a ceiling or leakage rather than a result.
+\end{enumerate}
+
+These models serve as the risk-screening module of a telehealth platform, where a positive screen leads to a recommendation to consult a doctor, never a diagnosis. Those findings shaped the deployed design: the recall-constrained, calibrated threshold is shipped with each model, and every result is presented as statistical screening with a mandatory clinician follow-up.
+
+\section{Limitations}
+
+The heart, kidney and lung test sets are small (56--80 patients), so their intervals are wide; the lung test split contains only eight negatives. The kidney task is trivially separable (AUC 1.0 for all families) and adds little beyond illustrating a ceiling. External validation was possible only for heart disease. E4 compares label definitions across different populations and survey designs, so it shows that standard metrics fail to separate the labels rather than isolating the causal effect of the label alone. All data are from the United States, Europe or a single Indian referral centre; none of the models has been validated on the rural Indian population the platform targets, which is a prerequisite for clinical use. Hyperparameters were reused from the original search rather than re-tuned for E4 and E5.
+
+\section{Conclusion}
+
+On five disease-risk screening tasks, model family mattered least, while threshold policy, calibration, label definition, external population and leakage each changed real screening behaviour substantially. We recommend that screening-oriented risk models be reported with their threshold rule, calibration metrics, label definition and external performance, rather than with accuracy on a random split. The code and experiment scripts regenerate all tables and figures from public data.
+
+\section*{Data and Code Availability}
+All datasets are public (CDC NHANES, UCI Machine Learning Repository, Kaggle). Training and experiment scripts are \texttt{ai/ml/train.py} and \texttt{ai/ml/experiments.py} in the project repository.
+
+\begin{thebibliography}{00}
+\bibitem{christodoulou2019} E.~Christodoulou, J.~Ma, G.~S. Collins, E.~W. Steyerberg, J.~Y. Verbakel, and B.~Van~Calster, ``A systematic review shows no performance benefit of machine learning over logistic regression for clinical prediction models,'' \emph{J. Clin. Epidemiol.}, vol.~110, pp.~12--22, 2019.
+\bibitem{vancalster2019} B.~Van~Calster, D.~J. McLernon, M.~van Smeden, L.~Wynants, and E.~W. Steyerberg, ``Calibration: the Achilles heel of predictive analytics,'' \emph{BMC Med.}, vol.~17, art.~230, 2019.
+\bibitem{collins2015} G.~S. Collins, J.~B. Reitsma, D.~G. Altman, and K.~G.~M. Moons, ``Transparent reporting of a multivariable prediction model for individual prognosis or diagnosis (TRIPOD): the TRIPOD statement,'' \emph{Ann. Intern. Med.}, vol.~162, no.~1, pp.~55--63, 2015.
+\bibitem{kapoor2023} S.~Kapoor and A.~Narayanan, ``Leakage and the reproducibility crisis in machine-learning-based science,'' \emph{Patterns}, vol.~4, no.~9, art.~100804, 2023.
+\bibitem{chen2016} T.~Chen and C.~Guestrin, ``XGBoost: A scalable tree boosting system,'' in \emph{Proc. 22nd ACM SIGKDD Int. Conf. Knowl. Discov. Data Min.}, 2016, pp.~785--794.
+\bibitem{youden1950} W.~J. Youden, ``Index for rating diagnostic tests,'' \emph{Cancer}, vol.~3, no.~1, pp.~32--35, 1950.
+\bibitem{platt1999} J.~Platt, ``Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods,'' in \emph{Advances in Large Margin Classifiers}, MIT Press, 1999, pp.~61--74.
+\bibitem{zadrozny2002} B.~Zadrozny and C.~Elkan, ``Transforming classifier scores into accurate multiclass probability estimates,'' in \emph{Proc. 8th ACM SIGKDD Int. Conf. Knowl. Discov. Data Min.}, 2002, pp.~694--699.
+\bibitem{niculescu2005} A.~Niculescu-Mizil and R.~Caruana, ``Predicting good probabilities with supervised learning,'' in \emph{Proc. 22nd Int. Conf. Mach. Learn. (ICML)}, 2005, pp.~625--632.
+\bibitem{steyerberg2014} E.~W. Steyerberg and Y.~Vergouwe, ``Towards better clinical prediction models: seven steps for development and an ABCD for validation,'' \emph{Eur. Heart J.}, vol.~35, no.~29, pp.~1925--1931, 2014.
+\bibitem{detrano1989} R.~Detrano \emph{et al.}, ``International application of a new probability algorithm for the diagnosis of coronary artery disease,'' \emph{Am. J. Cardiol.}, vol.~64, no.~5, pp.~304--310, 1989.
+\bibitem{riley2020} R.~D. Riley \emph{et al.}, ``Calculating the sample size required for developing a clinical prediction model,'' \emph{BMJ}, vol.~368, art.~m441, 2020.
+\bibitem{nhanes} Centers for Disease Control and Prevention, National Center for Health Statistics, ``National Health and Nutrition Examination Survey data, 2013--March 2020,'' Hyattsville, MD, USA. [Online]. Available: https://wwwn.cdc.gov/nchs/nhanes/
+\bibitem{ada2024} American Diabetes Association Professional Practice Committee, ``2. Diagnosis and classification of diabetes: Standards of Care in Diabetes---2024,'' \emph{Diabetes Care}, vol.~47, suppl.~1, pp.~S20--S42, 2024.
+\bibitem{eddowes2019} P.~J. Eddowes \emph{et al.}, ``Accuracy of FibroScan controlled attenuation parameter and liver stiffness measurement in assessing steatosis and fibrosis in patients with nonalcoholic fatty liver disease,'' \emph{Gastroenterology}, vol.~156, no.~6, pp.~1717--1730, 2019.
+\bibitem{pedregosa2011} F.~Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{J. Mach. Learn. Res.}, vol.~12, pp.~2825--2830, 2011.
+\bibitem{brfss} Centers for Disease Control and Prevention, ``Behavioral Risk Factor Surveillance System survey data, 2015.'' Atlanta, GA, USA. (CDC Diabetes Health Indicators version, UCI Machine Learning Repository, id 891.)
+\bibitem{ilpd} B.~V. Ramana and N.~B. Venkateswarlu, ``ILPD (Indian Liver Patient Dataset),'' UCI Machine Learning Repository, 2012.
+\bibitem{efron1993} B.~Efron and R.~J. Tibshirani, \emph{An Introduction to the Bootstrap}. New York, NY, USA: Chapman \& Hall, 1993.
+\bibitem{cdc2023} Centers for Disease Control and Prevention, ``National Diabetes Statistics Report,'' Atlanta, GA, USA, 2023. [Online]. Available: https://www.cdc.gov/diabetes/data/statistics-report/
+\end{thebibliography}
+
+\end{document}
